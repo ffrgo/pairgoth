@@ -1,5 +1,5 @@
 (docker required)	(docker erforderlich)
-(java required)	(java erforderlich)
+(Java 17 or later required)	(Java 17 oder neuer erforderlich)
 , allowing you to tweak it in any possible way. Be sure to contribute back your enhancements!	, erlaubt Ihnen, es beliebig anzupassen. Schicken Sie uns Ihre Verbesserungen gerne zurück!
 , the well known pairing system software developed by	, das wohlbekannte Paarungsprogramm entwickelt von
 , your Go Pairing Engine!	, Ihr Go-Paarungsprogramm!
@@ -173,7 +173,17 @@ pairable players	verfügbare Spieler
 pairable,	verfügbare,
 pairgoth	pairgoth
 pairing system, ideal for championships with no handicap games, as well as the	Paarungssystem, ideal für Meisterschaften ohne Vorgabepartien, sowie das
-pairing system, more suited for classical tournaments and cups. Future versions will support more pairing systems and more features.	Paarungssystem, besser geeignet für klassische Turniere. Zukünftige Versionen werden weitere Turnierarten und andere Features unterstützen.
+pairing system, more suited for classical tournaments and cups, and the	Paarungssystem, besser geeignet für klassische Turniere, und das
+French system	französische System
+, a Swiss with a sliding starting bonus.	, ein Schweizer System mit einem von Runde zu Runde abnehmenden Startbonus.
+Main features	Hauptfunktionen
+Individual and team tournaments (pairgo, rengo, teams of two to five players).	Einzel- und Mannschaftsturniere (Paargo, Rengo, Mannschaften mit zwei bis fünf Spielern).
+Several people can work on the same tournament at once, from several computers: every change shows up on every screen.	Mehrere Personen können gleichzeitig von mehreren Rechnern aus am selben Turnier arbeiten: Jede Änderung erscheint auf allen Bildschirmen.
+Every action is recorded in the tournament's history and can be undone.	Jede Aktion wird im Verlauf des Turniers gespeichert und kann rückgängig gemacht werden.
+Pairings, results and standings can be published on the tournament's website, with a ready-made plugin for WordPress sites.	Paarungen, Ergebnisse und Rangliste können auf der Website des Turniers veröffentlicht werden; für WordPress-Seiten gibt es ein fertiges Plugin.
+The players list can be imported from a registration website, and kept in sync.	Die Teilnehmerliste kann von einer Anmelde-Website importiert und synchron gehalten werden.
+Players are looked up in the EGF, FFG and AGA rating lists; tournaments can be imported from and exported to OpenGotha, and results exported for the EGF and the FFG.	Spieler werden in den Ratinglisten von EGF, FFG und AGA gesucht; Turniere lassen sich im OpenGotha-Format importieren und exportieren, Ergebnisse für EGF und FFG exportieren.
+Read the documentation	Dokumentation lesen
 project is fully open source, and under the very permissive	Projekt ist vollständig Open-Source und unter der freigiebigen
 result	Ergebnis
 result sheets	Ergebnisblätter
@@ -197,7 +207,6 @@ Note that login to this instance is reserved to French federation actors plus se
 yyyymmdd-city	jjjjmmtt-stadt
 an email	eine E-Mail
 to request an access.	um einen Zugang zu bekommen.
-(not yet available)	(noch nicht verfügbar)
 Log in using	Verbinden mit
 (reserved to FFG actors)	(reserviert für Aktive des FFG)
 Log in using an email	Einloggen mit E-Mail

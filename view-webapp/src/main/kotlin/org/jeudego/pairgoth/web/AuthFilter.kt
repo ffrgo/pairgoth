@@ -89,7 +89,7 @@ class AuthFilter: Filter {
         fun whitelisted(uri: String): Boolean {
             if (uri.contains(Regex("\\.(?!html)"))) return true
             val nolangUri = uri.replace(Regex("^/../"), "/")
-            return whitelist.contains(nolangUri)
+            return whitelist.contains(nolangUri) || nolangUri.startsWith("/doc/")
         }
 
         fun handleSuccessfulLogin(req: HttpServletRequest, user: Json.Object) {

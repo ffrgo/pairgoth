@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 and this project *will* adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with its 1.0.0 release.
 -->
 
+## [Unreleased]
+
+### Changed
+
+- The documentation pages can be read without logging in
+- Landing page: features overview, links to the documentation
+- Building from the sources requires a JDK 17 or later (running already did)
+
 ## [0.29] - 2026-11-12
 
 ### Added

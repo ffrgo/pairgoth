@@ -11,7 +11,7 @@
 !define MAIN_APP_ICO "pairgoth.ico"
 !define ICON "resources/pairgoth.ico"
 !define BANNER "resources/banner.bmp"
-!define LICENSE_TXT "resources/LICENSE.txt"
+!define LICENSE_TXT "../LICENSE"
 
 !define INSTALL_DIR "$PROGRAMFILES64\${APP_NAME}"
 !define INSTALL_TYPE "SetShellVarContext current"
