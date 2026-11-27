@@ -63,6 +63,8 @@ Once players are registered, **Refresh ratings** updates every registered player
 
 For a team tournament (a team, pair go or rengo **Tournament type** on the **Information** tab), a **Teams** tab appears after **Registration**. Register players as usual, then group them into teams there: select players, type a team name and click **Team up**; **Join** and **Split** add players to or remove them from an existing team. Pairgoth then pairs teams instead of players; in the team formats, each team game is split into one game per board.
 
+Two settings sit at the top of the tab. **Team level** chooses what ranks the teams for the draw: the average of the members, or the level of a given board (the third, for instance). **Min. number of players** lets a team short of a player take part: lower it, and the board the team cannot fill is forfeited ([details](reference#incomplete-teams)). On the **Pairing** tab, an unpairable team shows how many of its players are there for the round, as in `4/5`.
+
 ## Pairing
 
 ### Automatic pairing

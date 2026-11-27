@@ -2,6 +2,7 @@ package org.jeudego.pairgoth.api
 
 import com.republicate.kson.Json
 import com.republicate.kson.toJsonArray
+import com.republicate.kson.toJsonObject
 import com.republicate.kson.toMutableJsonArray
 import org.jeudego.pairgoth.api.ApiHandler.Companion.badRequest
 import org.jeudego.pairgoth.model.Game
@@ -44,6 +45,9 @@ object PairingHandler: PairgothApiHandler {
         )
         if (tournament is TeamTournament) {
             ret["individualGames"] = tournament.individualGames(round).values.map { it.toJson() }.toJsonArray()
+            // why a team is unpairable: how many of its members are there for this round
+            ret["available"] = tournament.teams.values.filter { it.final && !it.canPlay(round) }
+                .associate { it.id.toString() to it.activePlayers(round).size }.toJsonObject()
         }
         return ret
     }
@@ -75,14 +79,14 @@ object PairingHandler: PairgothApiHandler {
         }.toSet()
         val pairables =
             if (allPlayers)
-                tournament.pairables.values.filter { it.final && !it.skip.contains(round) && !playing.contains(it.id) }
+                tournament.pairables.values.filter { it.final && it.canPlay(round) && !playing.contains(it.id) }
             else payload.map {
                 // CB - because of the '["all"]' map, conversion to int lands here... Better API syntax for 'all players'?
                 if (it is Number) it.toID() else badRequest("invalid pairable id: #$it")
             }.map { id ->
                 tournament.pairables[id]?.also {
                     if (!it.final) badRequest("pairable #$id registration status is not final")
-                    if (it.skip.contains(round)) badRequest("pairable #$id does not play round $round")
+                    if (!it.canPlay(round)) badRequest("pairable #$id does not play round $round")
                     if (playing.contains(it.id)) badRequest("pairable #$id already plays round $round")
                 } ?: badRequest("invalid pairable id: #$id")
             }

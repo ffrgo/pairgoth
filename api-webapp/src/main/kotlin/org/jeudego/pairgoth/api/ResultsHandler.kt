@@ -25,6 +25,7 @@ object ResultsHandler: PairgothApiHandler {
         val round = getSubSelector(request)?.toIntOrNull() ?: badRequest("invalid round number")
         val payload = getObjectPayload(request)
         val game = tournament.individualGames(round)[payload.getInt("id")] ?: badRequest("invalid game id")
+        if (tournament is TeamTournament && game.bipPlayed()) badRequest("a forfeited board has no result to enter")
         // per-board colour override (team tournaments only): swap the board's colours and flip its result,
         // so who-won is unchanged — overrides the board's derived colour without touching the match result
         if (payload.getBoolean("swap") == true) {
@@ -48,7 +49,8 @@ object ResultsHandler: PairgothApiHandler {
     override fun delete(request: HttpServletRequest, response: HttpServletResponse): Json {
         val tournament = getTournament(request)
         val round = getSubSelector(request)?.toIntOrNull() ?: badRequest("invalid round number")
-        for (game in tournament.individualGames(round).values) {
+        // a bye keeps its structural result
+        for (game in tournament.individualGames(round).values.filterNot { it.bipPlayed() }) {
             game.result = Game.Result.UNKNOWN
         }
         if (tournament is TeamTournament && tournament.type.individual) {

@@ -332,6 +332,11 @@ class TeamTournament(
     override val players = mutableMapOf<ID, Player>()
     val teams: MutableMap<ID, Team> = _pairables
 
+    // a team is paired with minPlayers..size players; the boards it cannot fill are forfeited
+    var minPlayers: Int = type.playersNumber
+    // a team's level: 0 the average of its members, n the level of its n-th strongest member
+    var levelBoard: Int = 0
+
     override fun individualGames(round: Int): Map<ID, Game> {
         val teamGames = games(round)
         return if (type.individual) {
@@ -360,12 +365,16 @@ class TeamTournament(
             // The set's order IS the board order (strongest first): BDW1..4 read it, the file stores it.
             val whitePlayers = teams[game.white]!!.activePlayers(round)
             val blackPlayers = teams[game.black]!!.activePlayers(round)
-            whitePlayers.zip(blackPlayers).mapIndexed { i, players ->
-                // alternate colors in the following boards
-                if ((i % 2) == 0)
-                    Game(nextGameId, game.table, players.first.id, players.second.id)
-                else
-                    Game(nextGameId, game.table, players.second.id, players.first.id)
+            (0 until max(whitePlayers.size, blackPlayers.size)).mapNotNull { i ->
+                val white = whitePlayers.getOrNull(i)
+                val black = blackPlayers.getOrNull(i)
+                when {
+                    // a board one team cannot fill is forfeited: the player facing nobody gets a bye
+                    white == null || black == null -> (white ?: black)?.let { Game(nextGameId, game.table, it.id, ByePlayer.id, result = Game.Result.WHITE) }
+                    // alternate colors in the following boards
+                    (i % 2) == 0 -> Game(nextGameId, game.table, white.id, black.id)
+                    else -> Game(nextGameId, game.table, black.id, white.id)
+                }
             }.toMutableSet()
         }
     }
@@ -383,8 +392,9 @@ class TeamTournament(
     }
 
     fun hasIndividualResults(teamGameID: ID): Boolean {
+        // a forfeited board carries a structural result, not a played one
         return individualGames[teamGameID]?.any { game ->
-            game.result != Game.Result.UNKNOWN
+            !game.bipPlayed() && game.result != Game.Result.UNKNOWN
         } == true
     }
 
@@ -401,11 +411,13 @@ class TeamTournament(
             }
             // same two teams, colours swapped: cascade the swap to every board, keeping who won
             teamGame.white != previousWhite -> individualGames[id]?.forEach { board ->
-                val w = board.white; board.white = board.black; board.black = w
-                board.result = when (board.result) {
-                    Game.Result.WHITE -> Game.Result.BLACK
-                    Game.Result.BLACK -> Game.Result.WHITE
-                    else -> board.result
+                if (!board.bipPlayed()) {
+                    val w = board.white; board.white = board.black; board.black = w
+                    board.result = when (board.result) {
+                        Game.Result.WHITE -> Game.Result.BLACK
+                        Game.Result.BLACK -> Game.Result.WHITE
+                        else -> board.result
+                    }
                 }
                 board.table = teamGame.table
             }
@@ -428,8 +440,11 @@ class TeamTournament(
 
     inner class Team(id: ID, name: String, mmsCorrection: Int = 0): Pairable(id, name, 0, 0, true, mmsCorrection) {
         val playerIds = mutableSetOf<ID>()
-        override val rating: Int get() = playerIds.toList().average(Player::rating)
-        override val rank: Int get() = playerIds.toList().average(Player::rank)
+        override val rating: Int get() = level(Player::rating)
+        override val rank: Int get() = level(Player::rank)
+        private fun level(provider: (Player) -> Int) =
+            if (levelBoard == 0) playerIds.toList().average(provider)
+            else teamPlayers.sortedByDescending { it.rating }.let { it.getOrNull(levelBoard - 1) ?: it.lastOrNull() }?.let(provider) ?: 0
         override val final: Boolean get() = teamPlayers.all { it.final }
         val teamPlayers: Set<Player> get() = playerIds.mapNotNull { players[it] }.toSet()
         override val club: String? get() = teamPlayers.map { it.club }.distinct().let { if (it.size == 1) it[0] else null }
@@ -454,7 +469,7 @@ class TeamTournament(
 
         fun activePlayers(round: Int) = teamPlayers.filter { it.canPlay(round) }.sortedByDescending { it.rating }
 
-        override fun canPlay(round: Int) = activePlayers(round).size == type.playersNumber
+        override fun canPlay(round: Int) = activePlayers(round).size in minPlayers..type.playersNumber
     }
 
     fun getPlayerTeam(playerId: ID) = teams.values.filter { it.playerIds.contains(playerId) }.firstOrNull()
@@ -591,6 +606,14 @@ fun Tournament.Companion.fromJson(json: Json.Object, default: Tournament<*>? = n
     tournament.lastSync = json.getLong("lastSync") ?: default?.lastSync
     tournament.lastPairing = json.getLong("lastPairing") ?: default?.lastPairing
     tournament.playing = json.getInt("playing") ?: default?.playing ?: 0
+    if (tournament is TeamTournament) {
+        val size = type.playersNumber
+        tournament.minPlayers = json.getInt("minPlayers") ?: (default as? TeamTournament)?.minPlayers ?: size
+        tournament.levelBoard = json.getInt("levelBoard") ?: (default as? TeamTournament)?.levelBoard ?: 0
+        // pairs and rengo teams play a single game together: nobody can be missing
+        if (tournament.minPlayers !in (if (type.individual) 1 else size)..size) badRequest("invalid minPlayers")
+        if (tournament.levelBoard !in 0..size) badRequest("invalid levelBoard")
+    }
     return tournament
 }
 
@@ -614,6 +637,10 @@ fun Tournament<*>.toJson() = Json.MutableObject(
 ).also { tour ->
     if (tablesExclusion.isNotEmpty()) {
         tour["tablesExclusion"] = tablesExclusion.toJsonArray()
+    }
+    if (this is TeamTournament) {
+        tour["minPlayers"] = minPlayers
+        tour["levelBoard"] = levelBoard
     }
 }
 

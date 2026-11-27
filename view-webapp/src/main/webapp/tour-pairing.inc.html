@@ -8,10 +8,16 @@
   #set($pairables = [])
   #set($games = [])
   #set($unpairables = [])
+  #set($available = false)
 #else
   #set($pairables = $roundPairing.pairables)
   #set($games = $roundPairing.games)
   #set($unpairables = $roundPairing.unpairables)
+  #if($roundPairing.available)
+    #set($available = $roundPairing.available)
+  #else
+    #set($available = false)
+  #end
   #if($tour.type.startsWith('TEAM'))
     #set($individualGames = $roundPairing.individualGames)
   #else
@@ -46,7 +52,7 @@
         <div id="unpairables" class="multi-select" title="unpairable #if($tour.type == 'INDIVIDUAL')players#{else}teams#end">
 #foreach($p in $unpairables)
   #set($part = $pmap[$p])
-          <div data-id="$part.id" class="listitem unpairable"><span class="name">$part.name#if($part.firstname) $part.firstname#end</span><span>#rank($part.rank $!part.pro)#if($part.country) $part.country#end</span></div>
+          <div data-id="$part.id" class="listitem unpairable"><span class="name">$part.name#if($part.firstname) $part.firstname#end</span><span>#if($available && $available.containsKey("$part.id"))<span class="available" title="players available for this round / team size">($available.get("$part.id")/$tour.teamSize)</span> #end#rank($part.rank $!part.pro)#if($part.country) $part.country#end</span></div>
 #end
         </div>
         <div id="previous_games" class="hidden multi-select">

@@ -56,8 +56,8 @@ object TeamHandler: PairgothApiHandler {
             }
         }
         for (round in 1..tournament.lastRound()) {
-            if (tournament.pairedTeams(round).contains(team.id) && !updated.canPlay(round)) {
-                badRequest("team is playing round #$round, number of pairable players cannot change for this round")
+            if (tournament.pairedTeams(round).contains(team.id) && updated.activePlayers(round) != team.activePlayers(round)) {
+                badRequest("team is playing round #$round, its players cannot change for this round")
             }
         }
         tournament.teams[updated.id] = updated

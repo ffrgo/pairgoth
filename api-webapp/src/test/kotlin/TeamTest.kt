@@ -470,4 +470,118 @@ class TeamTest {
             assertTrue((row as Json.Object).containsKey("MMS"), "team standings rows must carry MMS: $row")
         }
     }
+
+    private fun team3(): Int = TestAPI.post("/api/tour", Json.MutableObject(aTeamTournament).set("type", "TEAM3"))
+        .asObject().getInt("id") ?: fail("no tournament id")
+    private fun addPlayer(tid: Int, name: String, rating: Int) = TestAPI.post("/api/tour/$tid/part",
+        Json.Object("name" to name, "firstname" to "X", "rating" to rating, "rank" to -1,
+            "country" to "FR", "club" to "13Ma", "final" to true)).asObject().getInt("id") ?: fail("no player id")
+    private fun addTeam(tid: Int, name: String, players: List<Int>) = TestAPI.post("/api/tour/$tid/team",
+        Json.parse("""{ "name":"$name", "players":$players }""")?.asObject() ?: fail("no null here"))
+        .asObject().getInt("id") ?: fail("no team id")
+
+    // A team short of a player could not be paired at all. With a lower minimum it is, and the
+    // board it cannot fill is forfeited: a bye for the player facing nobody.
+    @Test
+    fun `a short team forfeits the boards it cannot fill`() {
+        MemoryStore.reset()
+        val tid = team3()
+        val full = listOf(addPlayer(tid, "Aaa", 1900), addPlayer(tid, "Bbb", 1800), addPlayer(tid, "Ccc", 1700))
+        val fulls = addTeam(tid, "Fulls", full)
+        val short = listOf(addPlayer(tid, "Ddd", 1600), addPlayer(tid, "Eee", 1500))
+        val shorts = addTeam(tid, "Shorts", short)
+        fun round() = TestAPI.get("/api/tour/$tid/pair/1").asObject()
+
+        assertEquals("[$shorts]", round().getArray("unpairables").toString(), "premise: two players are not a team of three")
+        assertEquals(2, round().getObject("available")!!.getInt("$shorts"), "and the reason is told")
+        assertTrue(TestAPI.post("/api/tour/$tid/pair/1", Json.Array(fulls, shorts)).toString().contains("does not play"))
+
+        TestAPI.put("/api/tour/$tid", Json.Object("minPlayers" to 2))
+        assertEquals(0, round().getArray("unpairables")!!.size)
+        TestAPI.post("/api/tour/$tid/pair/1", Json.Array("all"))
+        val boards = boards(tid)
+        assertEquals(3, boards.size)
+        val forfeit = boards[2]
+        assertEquals("${full[2]} 0 w", "${forfeit.getInt("w")} ${forfeit.getInt("b")} ${forfeit.getString("r")}",
+            "the third board is a bye for the weakest player of the full team")
+
+        // one board each: the forfeit gives the match to the full team
+        fun win(board: Json.Object, winner: List<Int>) = TestAPI.put("/api/tour/$tid/res/1",
+            Json.Object("id" to board.getInt("id"), "result" to if (board.getInt("w") in winner) "w" else "b"))
+        win(boards[0], short)
+        win(boards[1], full)
+        val match = round().getArray("games")!!.getObject(0)!!
+        assertEquals(fulls, if (match.getString("r") == "w") match.getInt("w") else match.getInt("b"))
+        TestAPI.put("/api/tour/$tid", Json.Object("pairing" to Json.Object("placement" to Json.Array("MMS", "BDW"))))
+        val standings = TestAPI.get("/api/tour/$tid/standings/1").asArray().map { it as Json.Object }
+        assertEquals(mapOf<Int?, Double?>(fulls to 2.0, shorts to 1.0), standings.associate { it.getInt("id") to it.getDouble("BDW") },
+            "a forfeited board is a board win")
+
+        // nobody plays that board: no result to enter, to swap or to clear
+        assertTrue(TestAPI.put("/api/tour/$tid/res/1", Json.Object("id" to forfeit.getInt("id"), "result" to "b"))
+            .asObject().getBoolean("success") == false)
+        TestAPI.delete("/api/tour/$tid/res/1", Json.Object())
+        assertEquals(listOf("?", "?", "w"), boards(tid).map { it.getString("r") })
+        // and it does not count as a result entered: the match can still be edited
+        val swapped = Json.parse("""{"id":${match.getInt("id")},"w":${match.getInt("b")},"b":${match.getInt("w")},"h":"0"}""")
+        assertTrue(TestAPI.put("/api/tour/$tid/pair/1", swapped).asObject().getBoolean("success") == true)
+        assertEquals("${full[2]} 0 w", boards(tid)[2].let { "${it.getInt("w")} ${it.getInt("b")} ${it.getString("r")}" },
+            "a colour swap leaves the forfeit alone")
+
+        // OpenGotha: the forfeit travels as a bye
+        fun picture(id: Int) = TestAPI.get("/api/tour/$id/pair/1").asObject().getArray("individualGames")!!
+            .map { it as Json.Object }.map { board ->
+                listOf(board.getInt("w"), board.getInt("b")).map { p ->
+                    if (p == 0) "bye" else TestAPI.get("/api/tour/$id/part/$p").asObject().getString("name")
+                } + board.getString("r")
+            }
+        val copy = TestAPI.post("/api/tour", TestAPI.getXml("/api/tour/$tid")).asObject().getInt("id")!!
+        assertEquals(picture(tid), picture(copy))
+    }
+
+    @Test
+    fun `players of a paired team cannot leave it`() {
+        MemoryStore.reset()
+        val tid = team3()
+        val full = listOf(addPlayer(tid, "Aaa", 1900), addPlayer(tid, "Bbb", 1800), addPlayer(tid, "Ccc", 1700))
+        val fulls = addTeam(tid, "Fulls", full)
+        addTeam(tid, "Shorts", listOf(addPlayer(tid, "Ddd", 1600), addPlayer(tid, "Eee", 1500)))
+        TestAPI.put("/api/tour/$tid", Json.Object("minPlayers" to 2))
+        TestAPI.post("/api/tour/$tid/pair/1", Json.Array("all"))
+        // two players would still make a team, but the third has a board
+        assertTrue(TestAPI.put("/api/tour/$tid/team/$fulls", Json.Object("players" to Json.Array(full[0], full[1])))
+            .asObject().getBoolean("success") == false)
+    }
+
+    // The French club championship seeds on the third board, not on the average.
+    @Test
+    fun `team level is the average or a given board`() {
+        MemoryStore.reset()
+        val tid = team3()
+        val trio = addTeam(tid, "Trio", listOf(addPlayer(tid, "Ccc", 1500), addPlayer(tid, "Aaa", 1900), addPlayer(tid, "Bbb", 1800)))
+        val duo = addTeam(tid, "Duo", listOf(addPlayer(tid, "Ddd", 1600), addPlayer(tid, "Eee", 1400)))
+        fun rating(team: Int) = TestAPI.get("/api/tour/$tid/team/$team").asObject().getInt("rating")
+        assertEquals(1733, rating(trio), "the average, by default")
+        TestAPI.put("/api/tour/$tid", Json.Object("levelBoard" to 2))
+        assertEquals(1800, rating(trio))
+        TestAPI.put("/api/tour/$tid", Json.Object("levelBoard" to 3, "minPlayers" to 2))
+        assertEquals(1500, rating(trio))
+        assertEquals(1400, rating(duo), "short of a third board, the last one")
+
+        // an unrelated settings change must not reset them
+        TestAPI.put("/api/tour/$tid", Json.Object("rounds" to 3))
+        val tour = TestAPI.get("/api/tour/$tid").asObject()
+        assertEquals(listOf<Int?>(3, 2), listOf(tour.getInt("levelBoard"), tour.getInt("minPlayers")))
+        assertEquals(1500, rating(trio))
+        // nor must a reload
+        val reloaded = Tournament.fromJson(MemoryStore.getTournament(tid)!!.toFullJson())
+        assertEquals(listOf(3, 2), listOf((reloaded as org.jeudego.pairgoth.model.TeamTournament).levelBoard, reloaded.minPlayers))
+
+        listOf(Json.Object("minPlayers" to 0), Json.Object("minPlayers" to 4), Json.Object("levelBoard" to 4)).forEach {
+            assertTrue(TestAPI.put("/api/tour/$tid", it).asObject().getBoolean("success") == false, "$it must be refused")
+        }
+        val rengo = TestAPI.post("/api/tour", aRengoTournament).asObject().getInt("id") ?: fail("no tournament id")
+        assertTrue(TestAPI.put("/api/tour/$rengo", Json.Object("minPlayers" to 1)).asObject().getBoolean("success") == false,
+            "a rengo team plays one game together: nobody can be missing")
+    }
 }

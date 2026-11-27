@@ -667,6 +667,7 @@ For team tournaments (PAIRGO, RENGO2, RENGO3, TEAM2-5).
     - `games`: existing pairings for the round
     - `pairables`: player IDs available for pairing (not skipping, not already paired)
     - `unpairables`: player IDs skipping the round
+    - `available` (team tournaments): for each unpairable team, how many of its members play the round, as `{ "<team id>": 4 }`
 
 + `POST /api/tour/{tid}/pair/{round}` Generate pairing for round {round}
 

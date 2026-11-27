@@ -160,9 +160,15 @@ object OpenGotha {
             }
             // a team has the bye when its players have it
             byes[round].orEmpty().mapNotNull { teamOf[it]?.id }.distinct().forEach { team ->
-                if (tournament.games(round).values.none { it.white == team || it.black == team }) {
+                val match = tournament.games(round).values.find { it.white == team || it.black == team }
+                if (match == null) {
                     Game(id = nextGameId, table = 0, white = team, black = 0, result = Game.Result.WHITE).also { tournament.games(round)[it.id] = it }
-                } else logger.warn("round $round: bye ignored, ${tournament.teams[team]!!.name} is playing")
+                } else {
+                    // the team plays: its members with a bye face a board the other team forfeits
+                    byes[round].orEmpty().filter { teamOf[it]?.id == team }.sortedBy { seat[it] ?: Int.MAX_VALUE }.forEach { player ->
+                        tournament.individualGames.put(match.id, Game(nextGameId, match.table, player, 0, result = Game.Result.WHITE))
+                    }
+                }
             }
             tournament.propagateIndividualResults(round)
         }
@@ -419,7 +425,7 @@ object OpenGotha {
                 if (teamTournament == null) listOf(Triple(round, game.table, game))
                 else teamTournament.individualGames[game.id].orEmpty().mapIndexed { board, boardGame ->
                     Triple(round, (game.table - 1) * size + board + 1, boardGame)
-                }
+                }.filterNot { it.third.bipPlayed() }
             }
         }
         // (round, player) — the bye of a team is the bye of its players
@@ -427,6 +433,11 @@ object OpenGotha {
             tournament.games(round).values.filter { it.black == 0 || it.white == 0 }.flatMap { game ->
                 val id = if (game.black == 0) game.white else game.black
                 (teamTournament?.teams?.get(id)?.activePlayers(round) ?: listOfNotNull(players[id])).map { round to it }
+            }
+        // and so is a forfeited board, for the player facing nobody
+        } + (1..tournament.lastRound()).flatMap { round ->
+            teamTournament?.individualGames(round)?.values.orEmpty().filter { it.bipPlayed() }.mapNotNull { board ->
+                players[if (board.black == 0) board.white else board.black]?.let { round to it }
             }
         }
         // board wins only exist for teams, in OpenGotha: its players are ranked on the other criteria

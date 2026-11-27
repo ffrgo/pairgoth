@@ -124,6 +124,8 @@ A tournament, individual or team. Its `type` (see below) decides how many player
 | timeSystem | TimeSystem | Time control |
 | pairing | Pairing | Pairing system |
 | tablesExclusion | list | Table exclusion rules per round |
+| minPlayers | int | Team tournaments: the fewest players a team may field in a round (default: the team size), see [Incomplete teams](#incomplete-teams) |
+| levelBoard | int | Team tournaments: 0 (default), the rating and rank of a team are the average of its members; n, they are those of its n-th strongest member |
 
 #### Tournament types
 
@@ -174,12 +176,18 @@ Team participant (for team tournaments).
 | id | int | Team identifier |
 | name | string | Team name |
 | players | array | Member player IDs |
-| rating | int | Computed from members |
-| rank | int | Computed from members |
+| rating | int | Computed from members, as the tournament's `levelBoard` says |
+| rank | int | Computed from members, as the tournament's `levelBoard` says |
 | final | bool | Computed from members: true when every member is *final* |
 | mmsCorrection | int | McMahon score correction |
 | skip | set | Skipped round numbers |
 | previousOrder | int | API only, no UI: a hook for an external tie-break, the team's placement in a previous event or an external scoring (1 = best); used by the PREV criterion |
+
+#### Incomplete teams
+
+A team can be paired in a round when the number of its members playing that round lies between the tournament's `minPlayers` and the team size. With more players than boards it cannot, until the extra ones are marked absent for the round.
+
+The players sit at the first boards, strongest first. A board only one team can fill is forfeited: the player facing nobody gets a bye, which counts as a board win for their team. PAIRGO and RENGO teams play one game together and must be complete.
 
 ### Game
 

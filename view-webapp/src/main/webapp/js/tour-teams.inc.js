@@ -112,7 +112,21 @@ function renameTeam(teamId, name) {
     .then(rst => { if (rst !== 'error') window.location.reload(); });
 }
 
+function setTeamOption(select) {
+  if (readOnly) return;
+  api.putJson(`tour/${tour_id}`, {
+    [select.data('key')]: parseInt(select.value)
+  }).then(rst => {
+    if (rst !== 'error') {
+      document.location.reload();
+    } else {
+      select.value = select.data('orig');
+    }
+  });
+}
+
 onLoad(() => {
+  $('#teams-options select').on('change', e => setTeamOption(e.target));
   $('#teamup').on('click', e => {
     let rows = $('#teamables .selected.listitem')
     let players = rows.map(item => parseInt(item.data("id")));

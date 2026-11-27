@@ -1,6 +1,29 @@
 #set($teamables = $utils.getTeamables($parts, $teams))
 <div class="tab-content" id="teams-tab">
   <div id="teams-content">
+#set($minPlayers = $tour.teamSize)
+#if($tour.minPlayers)#set($minPlayers = $tour.minPlayers)#end
+#set($levelBoard = 0)
+#if($tour.levelBoard)#set($levelBoard = $tour.levelBoard)#end
+    <div id="teams-options" class="noprint">
+#if($tour.type.startsWith('TEAM'))
+      <label>Min. number of players:
+        <select id="min-players" data-key="minPlayers" data-orig="$minPlayers">
+#foreach($n in [1..$tour.teamSize])
+          <option value="$n"#if($n == $minPlayers) selected#end>$n</option>
+#end
+        </select>
+      </label>
+#end
+      <label>Team level:
+        <select id="level-board" data-key="levelBoard" data-orig="$levelBoard">
+          <option value="0"#if($levelBoard == 0) selected#end>average</option>
+#foreach($n in [1..$tour.teamSize])
+          <option value="$n"#if($n == $levelBoard) selected#end>board $n</option>
+#end
+        </select>
+      </label>
+    </div>
     <div id="teams-lists">
       <div id="teams-left">
         <div id="teamables" class="multi-select" title="team members">
