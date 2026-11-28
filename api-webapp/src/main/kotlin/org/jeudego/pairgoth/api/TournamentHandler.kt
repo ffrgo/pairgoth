@@ -34,7 +34,8 @@ object TournamentHandler: PairgothApiHandler {
                         val store = getStore(request)
                         store.getTournament(id)?.let { tour ->
                             if (accept == "application/pairgoth") {
-                                tour.toFullJson()
+                                // an export file gets passed around: no website secret in it
+                                tour.toFullJson().also { (it as Json.MutableObject).remove("webhook") }
                             } else {
                                 tour.toJson().also { json ->
                                     // additional attributes for the webapp
@@ -43,6 +44,7 @@ object TournamentHandler: PairgothApiHandler {
                                     val lastPairing = tour.lastPairing
                                     json["syncNeeded"] = lastPairing != null && lastPairing > (tour.lastSync ?: 0)
                                     json["playing"] = tour.playing
+                                    tour.webhook?.let { json["webhook"] = it.toJson() }
                                 }
                             }
                         }

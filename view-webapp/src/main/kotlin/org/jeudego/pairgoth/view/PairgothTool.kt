@@ -186,8 +186,10 @@ class PairgothTool {
     fun showRatings(ratings: String, country: String): Boolean =
         WebappManager.properties.getProperty("ratings.${ratings}.show")?.toBoolean() ?: ratingDefault(ratings, country)
     // Display label for a rating source (for instance: ratings.ext.label = "EGC")
-    // website integrations offered for one tournament (webhook capabilities, gated by webhook.allow)
-    fun webhook(shortName: String?): Map<String, Boolean> = Webhook.capabilities(shortName)
+    // website integrations offered for one tournament: what its website (own or the instance's) implements
+    fun webhook(tour: Json.Object?): Map<String, Boolean> = Webhook.capabilities(Webhook.target(tour))
+    // the host of the instance's website, if any
+    fun getDefaultWebsite(): String? = Webhook.default?.url?.let { runCatching { java.net.URI(it).host }.getOrNull() ?: it }
     fun ratingLabel(ratings: String): String =
         WebappManager.properties.getProperty("ratings.${ratings}.label") ?: ratings.uppercase(Locale.ROOT)
 }

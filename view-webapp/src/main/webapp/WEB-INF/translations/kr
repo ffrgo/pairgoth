@@ -303,3 +303,10 @@ p	p
 Live game	생중계 대국
 Live first goban	1번 보드 생중계
 URL: https://…	URL: https://…
+Publication	게시
+Website this tournament publishes to.	이 대회를 게시할 웹사이트.
+Website URL	웹사이트 URL
+Secret	비밀 키
+Leave blank to publish to	비워 두면 다음에 게시:
+Leave blank: no publication.	비워 두면 게시하지 않음.
+Test	테스트

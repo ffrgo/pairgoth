@@ -250,3 +250,10 @@ p	p
 Live game	Partie en direct
 Live first goban	Premier goban en direct
 URL: https://…	URL : https://…
+Publication	Publication
+Website this tournament publishes to.	Site web sur lequel ce tournoi publie.
+Website URL	URL du site web
+Secret	Secret
+Leave blank to publish to	Laisser vide pour publier sur
+Leave blank: no publication.	Laisser vide : pas de publication.
+Test	Tester

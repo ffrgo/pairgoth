@@ -56,7 +56,7 @@ class ViewServlet : VelocityViewServlet() {
         context.put("env", WebappManager.properties.getProperty("env") ?: "dev")
 
         // which website integrations to offer: what the webhook consumer declares it implements
-        context.put("webhook", Webhook.capabilities())
+        context.put("webhook", Webhook.capabilities(Webhook.default))
 
         /*
         val menu = menuEntries!![uri]

@@ -3,7 +3,7 @@
  * Plugin Name:       Pairgoth Publish
  * Plugin URI:        https://pairgoth.jeudego.org/
  * Description:       Receives pairings, results and standings pushed by pairgoth and publishes them on the club site.
- * Version:           0.3.0
+ * Version:           0.3.1
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Pairgoth
@@ -29,7 +29,8 @@ const PGP_NS         = 'pairgoth/v1';
 const PGP_CPT        = 'pairgoth_tournament';
 const PGP_SECRET_OPT = 'pairgoth_publish_secret';
 const PGP_CODE_META  = '_pairgoth_code';
-const PGP_VERSION    = '0.3.0';
+const PGP_VERSION    = '0.3.1';
+const PGP_REWRITE_OPT = 'pairgoth_publish_rewrite';
 
 /** Views pairgoth can push. 'pairings' also carries results (same endpoint, richer table). */
 function pgp_views() {
@@ -59,6 +60,12 @@ add_action('init', function () {
         'capabilities' => ['create_posts' => 'do_not_allow'],
         'map_meta_cap' => true,
     ]);
+    // the /tournaments/ urls only resolve once WordPress regenerates its rewrite rules: do it once per
+    // version, since an update by file copy or git pull runs no activation hook
+    if (get_option(PGP_REWRITE_OPT) !== PGP_VERSION) {
+        flush_rewrite_rules(false);
+        update_option(PGP_REWRITE_OPT, PGP_VERSION);
+    }
 });
 
 /** The tournament post for a pairgoth short name, or null. Matched on the stored raw code. */

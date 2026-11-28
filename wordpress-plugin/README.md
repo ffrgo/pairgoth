@@ -32,7 +32,8 @@ Copy this directory into the site as `wp-content/plugins/pairgoth-publish/`, the
 ## Configure
 
 *Settings → Pairgoth Publish*: set a shared secret (the page offers a generated one), save. The page
-then shows the two lines to paste into the tournament laptop's `pairgoth.properties`:
+then shows the website URL: enter it with the secret in the tournament's **Publication** dialog
+(*Information* tab, edit mode). Or, for every tournament of a pairgoth instance, in its `pairgoth.properties`:
 
 ```properties
 webhook.url    = https://myclub.example/wp-json/pairgoth/v1
@@ -52,7 +53,7 @@ button. Each click ships the round you are looking at and overwrites whatever wa
 that round.
 
 Each tournament gets its own page under `/tournaments/` on first push, listed in the admin under
-**Tournaments**. Rename its title to something human — later pushes never touch it. To embed a
+**Tournaments** and on the public `/tournaments/` page. Rename its title to something human — later pushes never touch it. To embed a
 tournament in an existing page instead:
 
 ```

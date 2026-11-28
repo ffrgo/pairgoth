@@ -11,7 +11,7 @@ and this project *will* adheres to [Semantic Versioning](https://semver.org/spec
 
 ### Added
 
-- New config parameter `webhook.allow` to only allow publication of matching tournaments short names
+- Information tab: tournament specific webhook publication parameters (`webhook.url` and `webhook.secret` become the default)
 - Information tab: add a select for the ratings reference ladder (FFG / EGF)
 - Pairing tab: games live broadcast URL, shown in standings
 
@@ -22,6 +22,7 @@ and this project *will* adheres to [Semantic Versioning](https://semver.org/spec
 - Team tournaments: the individual standings have a Team column
 - Team tournaments publish their standings only
 - WordPress plugin 0.3.0: with `view="pairings"` or `view="standings"` to publish only standings or pairings
+- WordPress plugin 0.3.1: the `/tournaments/` pages work on a fresh install or update, with no permalinks save
 
 ### Fixed
 

@@ -62,14 +62,11 @@ class WebappManager : BaseWebappManager("View Webapp", "view") {
             else -> throw Error("Unhandled auth: $auth")
         }
 
-        // Probe the webhook at startup. A missing secret is a hard misconfiguration (fatal). An
-        // unreachable or unhealthy webhook is only warned about: a docker peer may simply not be
+        // Probe the instance's website at startup. A missing secret is a hard misconfiguration (fatal). An
+        // unreachable or unhealthy website is only warned about: a docker peer may simply not be
         // up yet, and Webhook probes again lazily — it must never take pairgoth's own startup down.
-        if (Webhook.configured) {
+        if (Webhook.default != null) {
             properties.getProperty("webhook.secret") ?: throw Error("webhook.url is set but webhook.secret is missing")
-            try { Webhook.allow } catch (e: java.util.regex.PatternSyntaxException) {
-                throw Error("webhook.allow is not a valid regular expression: ${e.description}")
-            }
             Webhook.probe()
         }
 

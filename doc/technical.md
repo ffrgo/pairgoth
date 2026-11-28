@@ -10,7 +10,7 @@ pairgoth integrates with an event website (a club page, a federation site, an EG
 
 | Profile | pairgoth runs… | Integration | Auth | Secrets |
 |---|---|---|---|---|
-| **local-publish** | on the organizer's laptop (not reachable from outside) | pairgoth *pushes* pairings, results and standings to the event website; the operator clicks **Publish** or **Sync from website** | `none` or `sesame` | `webhook.url` + `webhook.secret` |
+| **local-publish** | on the organizer's laptop (not reachable from outside) | pairgoth *pushes* pairings, results and standings to the event website; the operator clicks **Publish** or **Sync from website** | `none` or `sesame` | the tournament's **Publication** dialog, or `webhook.url` + `webhook.secret` |
 | **hosted-sesame** | on a reachable server, one event | the event website *drives* pairgoth over its API (create, push the roster, read pairings/results/standings as JSON) | `sesame` (shared password) | `auth.shared_secret` |
 | **hosted-SSO-ACL** *(advanced — EGC-scale)* | on a reachable server, many events and operators | the event website is an SSO front with per-operator tournament visibility and id allocation | `external` | `auth.shared_secret`, `auth.external.secret` |
 
@@ -79,7 +79,7 @@ Each secret serves exactly one trust relationship:
 | `auth.sesame` | operators ↔ pairgoth | the shared password of the `sesame` mode |
 | `auth.external.secret` | fronting site → pairgoth | encrypts the SSO tickets of the `external` mode |
 | `oauth.<provider>.secret` | pairgoth ↔ OAuth provider | the provider's client secret |
-| `webhook.secret` | pairgoth → event website | authenticates outbound webhook publishing |
+| `webhook.secret` | pairgoth → event website | authenticates outbound webhook publishing (a tournament's own website has its own, in its **Publication** dialog) |
 
 #### Shared secret
 
@@ -368,6 +368,8 @@ ANSI colour in the stdout log. Unset = auto-detect: on for a colour-capable term
 
 Pairgoth can push content (pairings, results, standings) to an event website, and pull registered players from it. See the [webhook specification](#pairgoth-webhook-specification) for the endpoint contract the website must implement.
 
+Each tournament can set its own website in the **Publication** dialog (**Information** tab, edit mode): a URL and a secret, with a **Test** button. A tournament without one uses the instance's website, if configured:
+
 ```
 webhook.url    = https://my-tournament-site.example/api/pairgoth
 webhook.secret = a-shared-secret
@@ -375,14 +377,13 @@ webhook.secret = a-shared-secret
 
 - `webhook.url` - Base URL of the website's pairgoth endpoints.
 - `webhook.secret` - Shared secret sent on every request in the `X-Pairgoth-Secret` header.
-- `webhook.allow` - Which tournaments may use the website, as a regular expression that must match the whole short name (default `.*`, all of them). On an instance shared by several organizers, it keeps the website to its own tournaments: `webhook.allow = CoupeLIM2026` for one tournament, `webhook.allow = CoupeLIM.*|20261205-.*` for several.
 
 Behaviour:
 
-- `webhook.url` unset or blank: no webhook integration runs and the related buttons (**Sync from website**, **Publish** pairings, results and standings) are not shown.
+- No website (none in the tournament, `webhook.url` unset or blank): the related buttons (**Sync from website**, **Publish** pairings, results and standings) are not shown.
+- A tournament's own website must be `https`, on a public address: pairgoth refuses to call loopback, private, link-local and other internal addresses for it, follows no redirect, and only reports a status and a message from its answers. So **Sync from website** is not offered there.
 - `webhook.url` set: pairgoth calls `GET /health` on it at startup. **A failed health check is only logged as a warning.** The website is normally already running, but a co-located peer (a sibling docker container, say) may not be up yet; pairgoth keeps serving, probes again from the next tournament page (at most once a minute), and pushes and pulls retry at runtime. A missing `webhook.secret` while `webhook.url` is set is a fatal misconfiguration.
 - The health answer may list the website's `capabilities`: only the matching buttons are shown (a publish-only website gets no **Sync from website**). A website that does not answer, or answers without the field, gets every button.
-- A tournament whose short name `webhook.allow` does not match shows none of these buttons, and its webhook calls are refused (`403`). Renaming a tournament changes the outcome. An invalid regular expression is a fatal misconfiguration.
 
 ### Display
 
@@ -791,7 +792,7 @@ The settings are described under [Webhook](#webhook) in the configuration sectio
 
 For a WordPress club site, the publishing half of this specification is already implemented in `wordpress-plugin/` (pairings, results and standings; the registration endpoints below are left out). Team tournaments publish their standings only.
 
-All requests carry an `X-Pairgoth-Secret` header equal to the value of `webhook.secret`. The website **must** validate it on every `{code}`-scoped endpoint and return `401` on mismatch. `/health` is instance-scoped and **may** be served unauthenticated; it must expose nothing beyond `status`, `name`, `version` and `capabilities`.
+All requests carry an `X-Pairgoth-Secret` header equal to the secret of the tournament's website (`webhook.secret` for the instance's). The website **must** validate it on every `{code}`-scoped endpoint and return `401` on mismatch. `/health` is instance-scoped and **may** be served unauthenticated; it must expose nothing beyond `status`, `name`, `version` and `capabilities`.
 
 JSON responses follow the shape `{ "status": true | false, "message"?: string, … }`. A `false` status reaches the pairgoth UI as the error message.
 

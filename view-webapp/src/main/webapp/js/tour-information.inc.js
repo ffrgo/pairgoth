@@ -36,6 +36,34 @@ onLoad(() => {
     $('#mainClubDetails')[0].style.display = $('#mainClubAdjustment')[0].checked ? '' : 'none';
   }
 
+  // Publication dialog: its values go with the main form's Update
+  let publicationSnapshot = null;
+  $('#publication').on('click', e => {
+    let form = $('#publication-form')[0];
+    publicationSnapshot = [form.val('url'), form.val('secret')];
+    $('#publication-health')[0].textContent = '';
+    modal('publication-modal');
+  });
+  $('#cancel-publication').on('click', e => {
+    if (publicationSnapshot) {
+      let form = $('#publication-form')[0];
+      form.val('url', publicationSnapshot[0]);
+      form.val('secret', publicationSnapshot[1]);
+    }
+  });
+  $('#ok-publication').on('click', e => close_modal());
+  $('#publication-form').on('submit', e => { e.preventDefault(); return false; });
+  $('#test-publication').on('click', async e => {
+    let form = $('#publication-form')[0];
+    let out = $('#publication-health')[0];
+    out.textContent = '…';
+    let rst = await api.postJson('webhook/health', { url: form.val('url'), secret: form.val('secret') });
+    if (rst === 'error') { out.textContent = ''; return; }
+    out.textContent = rst.status
+      ? `✓ ${rst.name} (${rst.capabilities.join(', ')})`
+      : `✗ ${rst.message}`;
+  });
+
   $('#parameters').on('click', e => {
     paramsSnapshot = [...parametersControls()].map(c => c.type === 'checkbox' ? c.checked : c.value);
     modal('parameters-modal');
@@ -303,6 +331,8 @@ onLoad(() => {
       secondSeed: form.val('secondSeed')
     }
     if (typeof(tour_id) !== 'undefined') {
+      let publication = $('#publication-form')[0];
+      tour.webhook = { url: publication.val('url'), secret: publication.val('secret') };
       api.putJson(`tour/${tour_id}`, tour)
         .then(tour => {
           if (tour !== 'error') {

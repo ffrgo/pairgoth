@@ -176,7 +176,7 @@ onLoad(() => {
         `<div class="standings-section individual-standings">${individualHtml}</div>`
       : teamHtml;
     close_modal();
-    api.postBody(`webhook/publish/standings/${code}/${activeRound}`, payload, 'text/html')
+    api.postBody(`webhook/publish/standings/${code}/${activeRound}?id=${tour_id}`, payload, 'text/html')
       .then(data => {
         if (data === 'error') return;
         if (!data.status) showError(data.message || 'Publish failed');

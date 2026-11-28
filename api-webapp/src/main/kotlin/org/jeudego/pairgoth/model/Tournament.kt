@@ -76,6 +76,11 @@ sealed class Tournament <P: Pairable>(
     // reference rating list ("egf" or "ffg"): read first by a ratings refresh, and the scale ratings are shown on
     var ratings: String = defaultRatings(country)
 
+    // the website this tournament publishes to, when not the instance's (webhook.url); secret-bearing,
+    // so kept out of toJson(), which feeds the instance-wide event stream
+    var webhook: Webhook? = null
+    data class Webhook(val url: String, val secret: String)
+
     // pairing
     open fun pair(round: Int, pairables: List<Pairable>, legacyMode: Boolean = false, listener: PairingListener? = null): List<Game> {
         // Minimal check on round number.
@@ -616,6 +621,16 @@ fun Tournament.Companion.fromJson(json: Json.Object, default: Tournament<*>? = n
     tournament.ratings = json.getString("ratings")?.lowercase()?.also {
         if (it !in Tournament.RATING_LISTS) badRequest("invalid ratings: $it")
     } ?: default?.ratings ?: Tournament.defaultRatings(tournament.country)
+    // present = replace (a blank url clears it), absent = keep
+    tournament.webhook =
+        if (json.containsKey("webhook")) json.getObject("webhook")?.let { webhook ->
+            webhook.getString("url")?.trim()?.ifEmpty { null }?.let { url ->
+                if (!url.startsWith("https://", ignoreCase = true)) badRequest("the website url must start with https://")
+                val secret = webhook.getString("secret")?.trim()?.ifEmpty { null } ?: badRequest("the website secret is missing")
+                Tournament.Webhook(url.removeSuffix("/"), secret)
+            }
+        }
+        else default?.webhook
     if (tournament is TeamTournament) {
         val size = type.playersNumber
         tournament.minPlayers = json.getInt("minPlayers") ?: (default as? TeamTournament)?.minPlayers ?: size
@@ -682,5 +697,8 @@ fun Tournament<*>.toFullJson(): Json.Object {
     if (playing > 0) {
         json["playing"] = playing
     }
+    webhook?.let { json["webhook"] = it.toJson() }
     return json
 }
+
+fun Tournament.Webhook.toJson() = Json.Object("url" to url, "secret" to secret)

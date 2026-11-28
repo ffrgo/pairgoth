@@ -1,12 +1,12 @@
 package org.jeudego.pairgoth.web
 
+import com.republicate.kson.Json
 import org.jeudego.pairgoth.util.Translator
+import org.jeudego.pairgoth.view.ApiTool
 import org.jeudego.pairgoth.view.TranslationTool
 import org.slf4j.LoggerFactory
 import java.io.PrintWriter
 import java.io.StringWriter
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import javax.servlet.ServletOutputStream
 import javax.servlet.WriteListener
@@ -18,42 +18,67 @@ import javax.servlet.http.HttpServletResponseWrapper
 class WebhookServlet : HttpServlet() {
 
     override fun doGet(request: HttpServletRequest, response: HttpServletResponse) {
-        val sub = subPath(request) ?: return notConfigured(response)
+        val sub = subPath(request)
         when {
             // GET /players/{code} — pull registered players from the consumer.
-            playersRoute.matches(sub) -> if (allowed(sub.split('/')[2], response)) forward("GET", sub, null, null, response)
+            playersRoute.matches(sub) -> target(request, response, sub.split('/')[2])?.let { target ->
+                forward(target, "GET", sub, null, null, response)
+            }
             else -> notFound(response, "GET", sub)
         }
     }
 
     override fun doPost(request: HttpServletRequest, response: HttpServletResponse) {
-        val sub = subPath(request) ?: return notConfigured(response)
+        val sub = subPath(request)
         when {
+            sub == "/health" -> health(request, response)
             sub.startsWith("/publish/") -> handlePublish(request, response, sub.removePrefix("/publish/"))
             // POST /presences/{code}/{round} : mirror a referee's presence change back to the consumer
             // (the website owns presences; this keeps it current so a later resync won't revert it).
-            presencesRoute.matches(sub) -> if (allowed(sub.split('/')[2], response))
-                forward("POST", sub, "application/json; charset=UTF-8", request.inputStream.readBytes(), response)
+            presencesRoute.matches(sub) -> target(request, response, sub.split('/')[2])?.let { target ->
+                forward(target, "POST", sub, "application/json; charset=UTF-8", request.inputStream.readBytes(), response)
+            }
             else -> notFound(response, "POST", sub)
         }
     }
 
-    /** whether this tournament may use the webhook (`webhook.allow`); answers 403 when not */
-    private fun allowed(code: String, response: HttpServletResponse): Boolean {
-        if (Webhook.allows(code)) return true
-        response.status = HttpServletResponse.SC_FORBIDDEN
-        response.contentType = "application/json; charset=UTF-8"
-        val msg = "tournament $code is not allowed to use this website (webhook.allow)".replace("\"", "\\\"")
-        response.writer.write("""{"status":false,"message":"$msg"}""")
-        return false
+    /**
+     * The website of the tournament `?id=` (read through the api, so only by whoever may read it),
+     * whose short name must be `code`; null once an error is answered.
+     */
+    private fun target(request: HttpServletRequest, response: HttpServletResponse, code: String): Webhook.Target? {
+        val id = request.getParameter("id")?.toIntOrNull()
+            ?: return null.also { error(response, HttpServletResponse.SC_BAD_REQUEST, "missing id parameter") }
+        val tour = ApiTool().apply { setRequest(request) }.get("tour/$id") as? Json.Object
+        if (tour == null || tour.getString("error") != null || tour.getString("message") != null || tour.getBoolean("provisioned") == true) {
+            error(response, HttpServletResponse.SC_FORBIDDEN, tour?.getString("error") ?: tour?.getString("message") ?: "no tournament #$id")
+            return null
+        }
+        if (tour.getString("shortName") != code) {
+            error(response, HttpServletResponse.SC_BAD_REQUEST, "tournament #$id is not $code")
+            return null
+        }
+        return Webhook.target(tour)
+            ?: null.also { error(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE, "no website configured") }
     }
 
-    private fun notFound(response: HttpServletResponse, method: String, sub: String) {
-        response.status = HttpServletResponse.SC_NOT_FOUND
+    /** POST /health {url, secret}: test a website (blank url: the instance's) before saving it */
+    private fun health(request: HttpServletRequest, response: HttpServletResponse) {
+        val payload = runCatching { Json.parse(request.inputStream.readBytes().toString(StandardCharsets.UTF_8)) as? Json.Object }.getOrNull()
+        val target = Webhook.target(payload?.getString("url"), payload?.getString("secret"))
+            ?: return error(response, HttpServletResponse.SC_OK, "no website configured")
         response.contentType = "application/json; charset=UTF-8"
-        val msg = "unknown webhook route: $method $sub".replace("\"", "\\\"")
-        response.writer.write("""{"status":false,"message":"$msg"}""")
+        response.writer.write(Webhook.health(target).toString())
     }
+
+    private fun error(response: HttpServletResponse, status: Int, message: String) {
+        response.status = status
+        response.contentType = "application/json; charset=UTF-8"
+        response.writer.write(Json.Object("status" to false, "message" to message).toString())
+    }
+
+    private fun notFound(response: HttpServletResponse, method: String, sub: String) =
+        error(response, HttpServletResponse.SC_NOT_FOUND, "unknown webhook route: $method $sub")
 
     private fun handlePublish(request: HttpServletRequest, response: HttpServletResponse, spec: String) {
         // spec = "{view}/{code}/{round}"
@@ -65,18 +90,12 @@ class WebhookServlet : HttpServlet() {
             return
         }
         val (view, code, round) = parts
-        if (!allowed(code, response)) return
+        val target = target(request, response, code) ?: return
         // Body source: pairings/results render server-side from $tour state; standings receives the
         // browser-scraped HTML in the request body (Fomantic-styled UI tables, can't easily re-render).
         val rendered: String = when (view) {
             "pairings", "results" -> {
-                val tourId = request.getParameter("id") ?: run {
-                    response.status = HttpServletResponse.SC_BAD_REQUEST
-                    response.contentType = "application/json; charset=UTF-8"
-                    response.writer.write("""{"status":false,"message":"missing id parameter"}""")
-                    return
-                }
-                render(request, response, view, tourId, round) ?: return
+                render(request, response, view, request.getParameter("id")!!, round) ?: return
             }
             "standings" ->
                 request.inputStream.readBytes().toString(StandardCharsets.UTF_8)
@@ -89,7 +108,7 @@ class WebhookServlet : HttpServlet() {
         }
         // Consumer route: standings → /standings/{code}/{round}; pairings & results both → /pairings/{code}/{round}.
         val consumerPath = if (view == "standings") "/standings/$code/$round" else "/pairings/$code/$round"
-        forward("POST", consumerPath, "text/html; charset=UTF-8",
+        forward(target, "POST", consumerPath, "text/html; charset=UTF-8",
             wrap(rendered).toByteArray(StandardCharsets.UTF_8), response)
     }
 
@@ -119,53 +138,37 @@ class WebhookServlet : HttpServlet() {
         }
     }
 
-    private fun subPath(request: HttpServletRequest): String? {
-        if (webhookUrl.isEmpty()) return null
+    private fun subPath(request: HttpServletRequest): String {
         val uri = request.requestURI
         if (!uri.startsWith("/api/webhook/")) throw Error("unexpected URI: $uri")
         return uri.substringAfter("/api/webhook")
     }
 
-    private fun notConfigured(response: HttpServletResponse) {
-        response.status = HttpServletResponse.SC_SERVICE_UNAVAILABLE
-        response.contentType = "application/json; charset=UTF-8"
-        response.writer.write("""{"status":false,"message":"webhook not configured"}""")
-    }
-
-    private fun forward(method: String, subPath: String, contentType: String?, body: ByteArray?, response: HttpServletResponse) {
-        val target = "${webhookUrl.removeSuffix("/")}$subPath"
+    private fun forward(target: Webhook.Target, method: String, subPath: String, contentType: String?, body: ByteArray?, response: HttpServletResponse) {
         try {
-            val conn = URL(target).openConnection() as HttpURLConnection
-            conn.requestMethod = method
-            conn.setRequestProperty("X-Pairgoth-Secret", webhookSecret)
-            conn.setRequestProperty("Accept", "application/json")
-            conn.connectTimeout = TIMEOUT_MS
-            conn.readTimeout = TIMEOUT_MS
-            if (body != null) {
-                conn.doOutput = true
-                contentType?.let { conn.setRequestProperty("Content-Type", it) }
-                conn.outputStream.use { it.write(body) }
-            }
-            val status = conn.responseCode
-            response.status = status
-            val stream = if (status in 200..299) conn.inputStream else conn.errorStream
-            if (stream != null) {
-                response.contentType = conn.contentType ?: "application/json; charset=UTF-8"
-                stream.use { input ->
-                    response.outputStream.use { output -> input.copyTo(output) }
+            Webhook.call(target, method, subPath, contentType, body).use { upstream ->
+                response.status = upstream.code
+                val text = upstream.body?.string()
+                if (target.own) {
+                    // a website typed by a user: only a status and a message come back to the browser
+                    val json = text?.let { runCatching { Json.parse(it) as? Json.Object }.getOrNull() }
+                    val ok = upstream.isSuccessful && json?.getBoolean("status") != false
+                    val message = json?.getString("message") ?: if (ok) "ok" else "HTTP ${upstream.code}"
+                    response.contentType = "application/json; charset=UTF-8"
+                    response.writer.write(Json.Object("status" to ok, "message" to message).toString())
+                } else if (text.isNullOrEmpty()) {
+                    // Upstream returned no body (e.g. 404 from a missing route). Synthesize JSON so the
+                    // browser-side parser doesn't choke on Content-Type: application/json + empty body.
+                    response.contentType = "application/json; charset=UTF-8"
+                    response.writer.write(Json.Object("status" to false, "message" to "upstream ${upstream.code} with no body for ${target.url}$subPath").toString())
+                } else {
+                    response.contentType = upstream.header("Content-Type") ?: "application/json; charset=UTF-8"
+                    response.writer.write(text)
                 }
-            } else {
-                // Upstream returned no body (e.g. 404 from a missing route). Synthesize JSON so the
-                // browser-side parser doesn't choke on Content-Type: application/json + empty body.
-                response.contentType = "application/json; charset=UTF-8"
-                response.writer.write("""{"status":false,"message":"upstream $status with no body for $target"}""")
             }
         } catch (e: Exception) {
-            logger.error("webhook forward failed: $method $target", e)
-            response.status = HttpServletResponse.SC_BAD_GATEWAY
-            response.contentType = "application/json; charset=UTF-8"
-            val msg = (e.message ?: "webhook unreachable").replace("\"", "\\\"")
-            response.writer.write("""{"status":false,"message":"$msg"}""")
+            logger.error("webhook forward failed: $method ${target.url}$subPath", e)
+            error(response, HttpServletResponse.SC_BAD_GATEWAY, e.message ?: "webhook unreachable")
         }
     }
 
@@ -190,16 +193,8 @@ class WebhookServlet : HttpServlet() {
 
     companion object {
         private val logger = LoggerFactory.getLogger("webhook")
-        private const val TIMEOUT_MS = 30_000
 
         private val playersRoute = Regex("^/players/[^/]+$")
         private val presencesRoute = Regex("^/presences/[^/]+/[^/]+$")
-
-        private val webhookUrl: String by lazy {
-            WebappManager.properties.getProperty("webhook.url")?.trim().orEmpty()
-        }
-        private val webhookSecret: String by lazy {
-            WebappManager.properties.getProperty("webhook.secret").orEmpty()
-        }
     }
 }

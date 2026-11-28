@@ -252,6 +252,10 @@
         <i class="cogs icon"></i>
         Advanced parameters
       </button>
+      <button id="publication" type="button" class="ui orange right labeled icon floating edit button">
+        <i class="cloud upload icon"></i>
+        Publication
+      </button>
       <button id="export" type="button" class="ui yellow right labeled icon floating info button">
         <i class="download icon"></i>
         Export
@@ -296,6 +300,45 @@
   </div>
 </div>
 #if($tour)
+<div id="publication-modal" class="popup">
+  <div class="popup-body">
+    <div class="popup-header">
+      Publication
+    </div>
+    <div class="popup-content">
+      <form id="publication-form" class="ui form" autocomplete="off">
+        <p>Website this tournament publishes to.</p>
+        <div class="field">
+          <label>Website URL</label>
+          <input name="url" type="url" placeholder="https://…"#if($tour.webhook) value="$esc.html($tour.webhook.url)"#end/>
+        </div>
+        <div class="field">
+          <label>Secret</label>
+          <input name="secret" type="password"#if($tour.webhook) value="$esc.html($tour.webhook.secret)"#end/>
+        </div>
+        <p class="publication-default"><em>
+#if($utils.defaultWebsite)
+          Leave blank to publish to <b>$utils.defaultWebsite</b>
+#else
+          Leave blank: no publication.
+#end
+        </em></p>
+        <div class="horz">
+          <button id="test-publication" type="button" class="ui blue floating button">Test</button>
+          <span id="publication-health"></span>
+        </div>
+      </form>
+    </div>
+    <div class="popup-footer">
+      <div class="form-actions">
+        <button id="cancel-publication" type="button" class="ui gray floating close button">Cancel</button>
+      </div>
+      <div class="form-actions">
+        <button id="ok-publication" type="button" class="ui green floating button">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="parameters-modal" class="wide popup">
   <div class="popup-body">
     <div class="popup-header">

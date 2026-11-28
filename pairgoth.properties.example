@@ -72,10 +72,10 @@
 # logger.format = [%level] %ip [%logger] %message
 # console.color = true                         # unset = auto-detect (honors NO_COLOR/FORCE_COLOR)
 
-# Webhook (push pairings/results/standings, pull players). Blank = disabled.
+# Webhook (push pairings/results/standings, pull players): the website of tournaments that do not set
+# their own (Information tab > Publication). Blank = none.
 # webhook.url = https://my-tournament-site.example/api/pairgoth
 # webhook.secret = a-shared-secret
-# webhook.allow = .*                           # tournaments allowed to use it: regex on the whole short name
 
 # Display
 # display.pairing.blackFirst = false           # show pairings as Black vs White

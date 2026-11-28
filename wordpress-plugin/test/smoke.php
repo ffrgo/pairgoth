@@ -25,6 +25,8 @@ function add_filter($hook, $cb = null, ...$rest) { $GLOBALS['HOOKS'][$hook][] = 
 function add_shortcode($name, $cb) { $GLOBALS['HOOKS']['shortcode_' . $name][] = $cb; }
 function shortcode_atts($pairs, $atts) { return array_merge($pairs, array_intersect_key((array) $atts, $pairs)); }
 function register_post_type(...$a) {}
+function load_plugin_textdomain(...$a) {}
+function plugin_basename($f) { return basename($f); }
 function register_rest_route(...$a) {}
 function register_setting(...$a) {}
 function add_options_page(...$a) {}
@@ -44,6 +46,8 @@ function wp_slash($s) { return addslashes($s); }
 function wp_unslash($s) { return stripslashes($s); }
 function get_bloginfo($k) { return 'Test Club'; }
 function get_option($k, $d = '') { return $GLOBALS['OPTIONS'][$k] ?? $d; }
+function update_option($k, $v) { $GLOBALS['OPTIONS'][$k] = $v; }
+function flush_rewrite_rules($hard = true) { $GLOBALS['FLUSHES'] = ($GLOBALS['FLUSHES'] ?? 0) + 1; }
 function wp_date($f, $t) { return date($f, $t); }
 function get_permalink($p) { return 'https://club.example/tournaments/x'; }
 function get_the_title($p) { return is_object($p) ? $p->post_title : ''; }
@@ -217,6 +221,14 @@ check('an unusable code is refused', get_post_meta($other->ID, PGP_CODE_META, tr
 $_POST = ['pgp_code' => 'forged', 'pgp_code_nonce' => 'wrong'];
 fire('save_post_' . PGP_CPT, $other->ID);
 check('a bad nonce changes nothing', get_post_meta($other->ID, PGP_CODE_META, true) === 'other-club');
+
+// --- the /tournaments/ urls: rewrite rules regenerated once per plugin version
+fire('init');
+fire('init');
+check('rewrite rules flushed once for this version', ($GLOBALS['FLUSHES'] ?? 0) === 1);
+update_option(PGP_REWRITE_OPT, '0.0.1');
+fire('init');
+check('and again after an update', $GLOBALS['FLUSHES'] === 2);
 
 echo "\n$ok passed, $ko failed\n";
 exit($ko === 0 ? 0 : 1);

@@ -364,7 +364,7 @@ async function pushPresence(ext, round, present) {
   // Mirror the website's own id type: it ships a numeric id from /players/{code}, so send a number back.
   let id = /^\d+$/.test(String(ext)) ? Number(ext) : ext;
   try {
-    let resp = await api.post(`webhook/presences/${code}/${round}`, [{ id: id, present: present }]);
+    let resp = await api.post(`webhook/presences/${code}/${round}?id=${tour_id}`, [{ id: id, present: present }]);
     let json = await resp.json().catch(() => null);
     if (!resp.ok || (json && json.status === false)) {
       return { message: (json && json.message) || `HTTP ${resp.status}` };
@@ -920,7 +920,7 @@ onLoad(() => {
       showError('Tournament short name is required for sync');
       return;
     }
-    let data = await api.getJson(`webhook/players/${code}`);
+    let data = await api.getJson(`webhook/players/${code}?id=${tour_id}`);
     if (data === 'error') return;
     if (!data.status || !data.players) {
       showError(data.message || 'Invalid response from website');
