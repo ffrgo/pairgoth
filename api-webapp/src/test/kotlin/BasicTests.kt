@@ -169,6 +169,7 @@ class BasicTests: TestBase() {
                 Json.Object("participants" to 0, "paired" to 0, "games" to 0, "ready" to 0)
             )
             map["teamSize"] = 1
+            map["ratings"] = "ffg" // the country's default rating list
         }
         assertEquals(expected.entries.sortedBy { it.key }.map { Pair(it.key, it.value) }.toJsonObject().toString(), cmp.entries.sortedBy { it.key }.map { Pair(it.key, it.value) }.toJsonObject().toString(), "tournament differs")
     }

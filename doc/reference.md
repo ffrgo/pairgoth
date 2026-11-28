@@ -115,6 +115,7 @@ A tournament, individual or team. Its `type` (see below) decides how many player
 | endDate | date | End date |
 | director | string | Tournament director |
 | country | string | Country code (default: "fr") |
+| ratings | string | Reference rating list, `egf` or `ffg` (default: `ffg` in France, `egf` elsewhere): read first by a ratings refresh, searched by default when adding players, and the scale ratings are shown on |
 | location | string | Venue location |
 | online | bool | Online tournament |
 | rounds | int | Total number of rounds |
@@ -158,7 +159,7 @@ Individual tournament participant.
 | firstname | string | First name |
 | country | string | Country code |
 | club | string | Club affiliation |
-| rating | int | EGF-style rating; French tournaments display it 2050 lower, on the FFG ladder scale |
+| rating | int | EGF-style rating; tournaments on the FFG list display it 2050 lower, on the FFG ladder scale |
 | rank | int | Rank (-30 = 30k to 8 = 9d) |
 | final | bool | Registration confirmed (*final*); false = *preliminary* |
 | mmsCorrection | int | McMahon score correction |

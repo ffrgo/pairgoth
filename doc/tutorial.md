@@ -26,6 +26,7 @@ Click **New tournament** and fill in the information form:
 - **Name**: the full display name.
 - **Short name**: used in file names, exports and website addresses (letters, digits, `-`, `_`, `.`).
 - **Dates** and **Location** (or tick **online tournament**).
+- **Country / Ratings**: the country, and the rating list the tournament refers to (FFG in France, EGF elsewhere, by default). An international tournament in France can pick EGF.
 - **Tournament type**: individual players, or one of the pair go, rengo and team formats.
 - **Rounds**: can be changed later.
 - **Time system** (Fischer, byo-yomi…): for information only, copied into exports.
@@ -44,7 +45,7 @@ On the **Registration** tab, click **Add player** (or press `+`). Type a few let
 
 Three details worth knowing:
 
-- **In a French tournament, ratings are on the FFG ladder scale**, as on the FFG site, in the table and in the form alike (pairgoth stores them 2050 higher, on the EGD scale).
+- **With the FFG rating list** (the default in France), ratings are on the FFG ladder scale, as on the FFG site, in the table and in the form alike (pairgoth stores them 2050 higher, on the EGD scale).
 - **Rank and rating are chained** (the link icon): changing one updates the other. Click the icon to unchain them when a player's displayed rank must differ from their rating (an honorary rank).
 - A player is **preliminary** (shown in italic) until marked **final**, and only final players are paired. Click the status cell (? / ✓) on the player's row to toggle it.
 - The round circles on each row set participation per round: green = plays, red = absent. Click a circle to toggle it.
@@ -58,7 +59,7 @@ Instead of registering players one by one you can:
 - **Import an OpenGotha tournament** from the home page: players, pairings and results come along.
 - **Sync from website**, if your tournament is connected to an event website (see [below](#connecting-to-an-event-website)).
 
-Once players are registered, **Refresh ratings** updates every registered player's rank and rating from the current rating lists, which is useful when registration opened weeks before the tournament. Do it before round 1. In a French tournament, a player listed by the FFG gets the FFG ladder value, and only players the FFG does not list are looked up in the EGD; elsewhere the EGD comes first. The report's title gives the date of each list used.
+Once players are registered, **Refresh ratings** updates every registered player's rank and rating from the current rating lists, which is useful when registration opened weeks before the tournament. Do it before round 1. A player listed in the tournament's rating list gets its value; only players it does not list are looked up in the other one. The report's title gives the date of each list used.
 
 ## Teams
 

@@ -607,14 +607,14 @@ onLoad(() => {
     $('#needle')[0].value = '';
     initSearch();
   });
-  let searchFormState = store('searchFormState')
-  if (searchFormState) {
-    for (let id of ["countryFilter", /* "aga", */ "egf", "ffg", "ext", "browse"]) {
-      let ctl = $(`#${id}`);
-      // a state predating a newly enabled source must not override its default (checked)
-      if (ctl.length !== 0 && id in searchFormState) {
-        ctl[0].checked = searchFormState[id];
-      }
+  // country filter and browse mode are the operator's habits; the sources searched are remembered
+  // per tournament, so that each one starts on its own reference list
+  let searchFormState = Object.assign({}, store('searchFormState'), store(`searchSources-${tour_id}`));
+  for (let id of ["countryFilter", /* "aga", */ "egf", "ffg", "ext", "browse"]) {
+    let ctl = $(`#${id}`);
+    // a state predating a newly enabled source must not override its default
+    if (ctl.length !== 0 && id in searchFormState) {
+      ctl[0].checked = searchFormState[id];
     }
   }
   $('#search-form .toggle').on('click', e => {
@@ -626,16 +626,17 @@ onLoad(() => {
     // let value = checkbox.checked;
     // store(id, value);
     let form = $('#search-form')[0];
-    let searchFormState = {
+    store('searchFormState', {
       countryFilter: !!form.val('countryFilter'),
       // aga: search.aga,
       browse: !!form.val('browse')
-    };
-    // only persist sources whose toggle is present (a disabled source is template-gated out)
-    ['egf', 'ffg', 'ext'].forEach(src => {
-      if (form.find(`[name="${src}"]`).length) searchFormState[src] = !!form.val(src);
     });
-    store('searchFormState', searchFormState);
+    // only persist sources whose toggle is present (a disabled source is template-gated out)
+    let sources = {};
+    ['egf', 'ffg', 'ext'].forEach(src => {
+      if (form.find(`[name="${src}"]`).length) sources[src] = !!form.val(src);
+    });
+    store(`searchSources-${tour_id}`, sources);
     clearSearch();
     initSearch();
   });
@@ -988,8 +989,8 @@ onLoad(() => {
   });
 
   // Refresh ratings — pulls latest rating/rank/pro for already-registered players from EGD/FFG.
-  // A player found in several lists takes the national one first: FFG > EGF > AGA in a French
-  // tournament (most French players also carry an EGD PIN), EGF > FFG > AGA elsewhere. An honorary rank
+  // A player found in several lists takes the tournament's reference list first (tour_ratings, set with
+  // the country on the Information tab): FFG > EGF > AGA, or EGF > FFG > AGA. An honorary rank
   // (rank decoupled from rating, in the edit form's "unchained" state) is kept: only the rating
   // is refreshed. The report lists those separately so the organizer can spot them.
   $('#refresh-ratings').on('click', async e => {
@@ -1024,7 +1025,7 @@ onLoad(() => {
     // Overwrite everything from the official source (rating, level, pro). The FFG licence
     // snapshot is refreshed for FR tournaments only (and only where the source carries it).
     let isFR = (tour_country || '').toLowerCase() === 'fr';
-    let priority = isFR ? ['ffg', 'egf', 'aga'] : ['egf', 'ffg', 'aga'];
+    let priority = tour_ratings === 'ffg' ? ['ffg', 'egf', 'aga'] : ['egf', 'ffg', 'aga'];
     let changes = [], honoraryChanges = [], pinsFilled = [], notFound = [], payloads = [];
     let used = new Set();
     for (let p of registered) {

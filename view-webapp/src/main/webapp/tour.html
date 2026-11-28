@@ -83,8 +83,9 @@
   const tour_startDate = '$!tour.startDate';
   const tour_endDate = '$!tour.endDate';
   const tour_country = '$!tour.country';
-  // shown rating = stored rating - ratingOffset (FFG ladder scale in French tournaments)
-  const ratingOffset = $utils.ratingOffset($tour.country);
+  // reference rating list: read first by a ratings refresh; shown rating = stored rating - ratingOffset
+  const tour_ratings = '$!tour.ratings';
+  const ratingOffset = $utils.ratingOffset($tour.ratings);
   let activeRound = ${round};
   // rounds that already have games — a newly added player defaults to skipping them
   const pairedRounds = [#foreach($r in [1..$tour.rounds])#if($tour.stats[$r - 1].games > 0)$r,#end#end];

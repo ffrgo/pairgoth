@@ -160,9 +160,9 @@ class PairgothTool {
     fun effectiveRank(rating: Int): String = displayRank(ratingToRank(rating))
     fun ratingRank(rating: Int): Int = ratingToRank(rating)
 
-    // French tournaments show ratings on the FFG ladder scale, which organizers check on the FFG site
-    fun ratingOffset(country: String?): Int = if (country.equals("fr", ignoreCase = true)) FFG_OFFSET else 0
-    fun displayRating(rating: Int, country: String?): Int = rating - ratingOffset(country)
+    // tournaments referring to the FFG list show ratings on its scale, which organizers check on the FFG site
+    fun ratingOffset(ratings: String?): Int = if (ratings.equals("ffg", ignoreCase = true)) FFG_OFFSET else 0
+    fun displayRating(rating: Int, ratings: String?): Int = rating - ratingOffset(ratings)
 
     fun getTeamables(players: Collection<Json.Object>, teams: Collection<Json.Object>): List<Json.Object> {
         val teamed = teams.flatMap { team ->
@@ -178,8 +178,10 @@ class PairgothTool {
         else -> false
     }
     // Whether the rating source's search button shows in the Add Player popup.
-    fun displayRatings(ratings: String, country: String): Boolean =
-        WebappManager.properties.getProperty("ratings.${ratings}.enable")?.toBoolean() ?: ratingDefault(ratings, country)
+    // The tournament's reference list (`reference`) is always offered, unless the deployment disables it.
+    fun displayRatings(ratings: String, country: String, reference: String? = null): Boolean =
+        WebappManager.properties.getProperty("ratings.${ratings}.enable")?.toBoolean()
+            ?: (ratingDefault(ratings, country) || ratings.equals(reference, ignoreCase = true))
     // Whether player IDs from this rating source show on the registration page.
     fun showRatings(ratings: String, country: String): Boolean =
         WebappManager.properties.getProperty("ratings.${ratings}.show")?.toBoolean() ?: ratingDefault(ratings, country)

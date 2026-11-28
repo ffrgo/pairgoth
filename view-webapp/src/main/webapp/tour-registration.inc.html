@@ -98,7 +98,7 @@
 #end
           <th><span class="noprint">Rank</span><span class="print-abbr">_BLANK_RANK_ABBR Rank</span></th>
           ## TableSort bug which inverts specified sort...
-#if($utils.ratingOffset($tour.country) != 0)
+#if($utils.ratingOffset($tour.ratings) != 0)
           <th data-sort-default="1" aria-sort="ascending" title="FFG ladder">Rating</th>
 #else
           <th data-sort-default="1" aria-sort="ascending">Rating</th>
@@ -133,7 +133,7 @@
   #end
   ## display MMS correction on the screen, but not when printed
             <td data-sort="$part.rating">#rank($part.rank $!part.pro)#if($utils.ratingRank($part.rating) != $part.rank)<span class="noprint"> ($utils.effectiveRank($part.rating))</span>#end#if($part.mmsCorrection)<span class="noprint"> (#if($part.mmsCorrection > 0)+#end$part.mmsCorrection)</span>#end</td>
-            <td>$utils.displayRating($part.rating, $tour.country)</td>
+            <td>$utils.displayRating($part.rating, $tour.ratings)</td>
 #if($tour.type == 'INDIVIDUAL' && $tour.pairing.type == 'MAC_MAHON')
             <td>$!mmsPlayersMap[$part.id]</td>
 #end
@@ -207,16 +207,16 @@
         </div>
 #end
 #set($needleWidth = 12)
-#if($utils.displayRatings('egf', $tour.country.toLowerCase()))
+#if($utils.displayRatings('egf', $tour.country.toLowerCase(), $tour.ratings))
   #set($needleWidth = $needleWidth - 2)
 #end
-#if($utils.displayRatings('ffg', $tour.country.toLowerCase()))
+#if($utils.displayRatings('ffg', $tour.country.toLowerCase(), $tour.ratings))
   #set($needleWidth = $needleWidth - 2)
 #end
-#if($utils.displayRatings('ext', $tour.country.toLowerCase()))
+#if($utils.displayRatings('ext', $tour.country.toLowerCase(), $tour.ratings))
   #set($needleWidth = $needleWidth - 2)
 #end
-#set($cssWidth = { 8: 'eight', 10: 'ten', 12: 'twelve' })
+#set($cssWidth = { 6: 'six', 8: 'eight', 10: 'ten', 12: 'twelve' })
         <div class="needle $cssWidth[$needleWidth] wide field">
           <div class="ui icon input">
             <input id="needle" name="needle" type="text" placeholder="Search..." spellcheck="false">
@@ -234,10 +234,10 @@
           </div>
         </div>
 *#
-#if($utils.displayRatings('egf', $tour.country.toLowerCase()))
+#if($utils.displayRatings('egf', $tour.country.toLowerCase(), $tour.ratings))
         <div class="two wide centered field">
           <div class="toggle" title="${utils.ratingsDates.egf|'no egf ratings'}">
-            <input id="egf" name="egf" type="checkbox" checked value="true"/>
+            <input id="egf" name="egf" type="checkbox" #if($tour.ratings == 'egf')checked#end value="true"/>
             <div class="search-param checkbox">
               <div class="circle"></div>
             </div>
@@ -245,10 +245,10 @@
           </div>
         </div>
 #end
-#if($utils.displayRatings('ffg', $tour.country.toLowerCase()))
+#if($utils.displayRatings('ffg', $tour.country.toLowerCase(), $tour.ratings))
         <div class="two wide centered field">
           <div class="toggle" title="${utils.ratingsDates.ffg|'no ffg ratings'}">
-            <input id="ffg" name="ffg" type="checkbox" checked value="true"/>
+            <input id="ffg" name="ffg" type="checkbox" #if($tour.ratings == 'ffg')checked#end value="true"/>
             <div class="search-param checkbox">
               <div class="circle"></div>
             </div>
@@ -256,7 +256,7 @@
           </div>
         </div>
 #end
-#if($utils.displayRatings('ext', $tour.country.toLowerCase()))
+#if($utils.displayRatings('ext', $tour.country.toLowerCase(), $tour.ratings))
         <div class="two wide centered field">
           <div class="toggle" title="${utils.ratingsDates.ext|'no ext ratings'}">
             <input id="ext" name="ext" type="checkbox" checked value="true"/>
@@ -406,7 +406,7 @@
   #set($underGroup = $mmsMap.get(30 + $tour.pairing.mmBar - 1))
       <div id="under-group" class="multi-select" title="bar-1#if($underGroup && $underGroup.size() > 0), $underGroup.size() players#end">
   #foreach($part in $underGroup)
-        <div data-id="$part.id" data-correction="${part.mmsCorrection|0}" data-skip="#if($part.skip)$part.skip.size()#{else}0#end" class="listitem pairable"><span>$part.name $part.firstname</span><span>$utils.effectiveRank($part.rating) $part.country $utils.displayRating($part.rating, $tour.country)</span></div>
+        <div data-id="$part.id" data-correction="${part.mmsCorrection|0}" data-skip="#if($part.skip)$part.skip.size()#{else}0#end" class="listitem pairable"><span>$part.name $part.firstname</span><span>$utils.effectiveRank($part.rating) $part.country $utils.displayRating($part.rating, $tour.ratings)</span></div>
   #end
       </div>
       <div class="pairing-buttons">
@@ -416,7 +416,7 @@
   #set($topGroup = $mmsMap.get(30 + $tour.pairing.mmBar))
       <div id="top-group" class="multi-select" title="bar (top group)#if($topGroup && $topGroup.size() > 0), $topGroup.size() players#end">
   #foreach($part in $topGroup)
-        <div data-id="$part.id" data-correction="${part.mmsCorrection|0}" data-skip="#if($part.skip)$part.skip.size()#{else}0#end" class="listitem pairable"><span>$part.name $part.firstname</span><span>$utils.effectiveRank($part.rating) $part.country $utils.displayRating($part.rating, $tour.country)</span></div>
+        <div data-id="$part.id" data-correction="${part.mmsCorrection|0}" data-skip="#if($part.skip)$part.skip.size()#{else}0#end" class="listitem pairable"><span>$part.name $part.firstname</span><span>$utils.effectiveRank($part.rating) $part.country $utils.displayRating($part.rating, $tour.ratings)</span></div>
   #end
       </div>
       <div class="pairing-buttons">
@@ -426,7 +426,7 @@
   #set($superGroup = $mmsMap.get(30 + $tour.pairing.mmBar + 1))
       <div id="super-group" class="multi-select" title="bar+1 (super group)#if($superGroup && $superGroup.size() > 0), $superGroup.size() players#end">
   #foreach($part in $superGroup)
-        <div data-id="$part.id" data-correction="${part.mmsCorrection|0}" data-skip="#if($part.skip)$part.skip.size()#{else}0#end" class="listitem pairable"><span>$part.name $part.firstname</span><span>$utils.effectiveRank($part.rating) $part.country $utils.displayRating($part.rating, $tour.country)</span></div>
+        <div data-id="$part.id" data-correction="${part.mmsCorrection|0}" data-skip="#if($part.skip)$part.skip.size()#{else}0#end" class="listitem pairable"><span>$part.name $part.firstname</span><span>$utils.effectiveRank($part.rating) $part.country $utils.displayRating($part.rating, $tour.ratings)</span></div>
   #end
       </div>
     </div>

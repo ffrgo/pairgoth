@@ -57,6 +57,18 @@
   input[type="checkbox"]:disabled {
     opacity: 1 !important;
   }
+  .country-ratings {
+    align-self: stretch;
+    display: flex;
+    gap: 0.5em;
+    > div {
+      flex: 1 1 50%;
+      min-width: 0;
+    }
+    select {
+      width: 100%;
+    }
+  }
   div.field:not(.hidden) {
     display: flex;
     flex-flow: column nowrap;

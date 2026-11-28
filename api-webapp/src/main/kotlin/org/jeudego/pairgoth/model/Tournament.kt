@@ -40,7 +40,11 @@ sealed class Tournament <P: Pairable>(
     val komi: Double = 7.5,
     val tablesExclusion: MutableList<String> = mutableListOf()
 ) {
-    companion object {}
+    companion object {
+        val RATING_LISTS = setOf("egf", "ffg")
+        // the rating list a tournament refers to by default: the national one in France
+        fun defaultRatings(country: String) = if (country.equals("fr", ignoreCase = true)) "ffg" else "egf"
+    }
     enum class Type(val playersNumber: Int, val individual: Boolean = true) {
         INDIVIDUAL(1),
         PAIRGO(2, false),
@@ -68,6 +72,9 @@ sealed class Tournament <P: Pairable>(
 
     // highest round whose pairing was made public (printed, published, or a result entered)
     var playing: Int = 0
+
+    // reference rating list ("egf" or "ffg"): read first by a ratings refresh, and the scale ratings are shown on
+    var ratings: String = defaultRatings(country)
 
     // pairing
     open fun pair(round: Int, pairables: List<Pairable>, legacyMode: Boolean = false, listener: PairingListener? = null): List<Game> {
@@ -606,6 +613,9 @@ fun Tournament.Companion.fromJson(json: Json.Object, default: Tournament<*>? = n
     tournament.lastSync = json.getLong("lastSync") ?: default?.lastSync
     tournament.lastPairing = json.getLong("lastPairing") ?: default?.lastPairing
     tournament.playing = json.getInt("playing") ?: default?.playing ?: 0
+    tournament.ratings = json.getString("ratings")?.lowercase()?.also {
+        if (it !in Tournament.RATING_LISTS) badRequest("invalid ratings: $it")
+    } ?: default?.ratings ?: Tournament.defaultRatings(tournament.country)
     if (tournament is TeamTournament) {
         val size = type.playersNumber
         tournament.minPlayers = json.getInt("minPlayers") ?: (default as? TeamTournament)?.minPlayers ?: size
@@ -633,7 +643,8 @@ fun Tournament<*>.toJson() = Json.MutableObject(
     "gobanSize" to gobanSize,
     "timeSystem" to timeSystem.toJson(),
     "rounds" to rounds,
-    "pairing" to pairing.toJson()
+    "pairing" to pairing.toJson(),
+    "ratings" to ratings
 ).also { tour ->
     if (tablesExclusion.isNotEmpty()) {
         tour["tablesExclusion"] = tablesExclusion.toJsonArray()

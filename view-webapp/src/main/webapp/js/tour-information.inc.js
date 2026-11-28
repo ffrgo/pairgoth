@@ -255,6 +255,11 @@ onLoad(() => {
     }).catch(err => showError(err));
   });
 
+  // a country brings its default rating list (mirrors Tournament.defaultRatings), which the organizer can still change
+  $('#tournament-infos select[name="country"]').on('change', e => {
+    $('#tournament-infos select[name="ratings"]')[0].value = e.target.value.toLowerCase() === 'fr' ? 'ffg' : 'egf';
+  });
+
   $('#tournament-infos').on('submit', e => {
     e.preventDefault();
     let form = e.target;
@@ -267,6 +272,7 @@ onLoad(() => {
       type: form.val('type'),
       rounds: form.val('rounds'),
       country: form.val('country'),
+      ratings: form.val('ratings'),
       online: form.val('online'),
       location: form.val('location'),
       rules: form.val('rules'),

@@ -21,10 +21,12 @@
       </div>
       <div class="two stackable fields">
         <div class="eight wide field">
-          <label>Country</label>
-          <span class="info"></span>
-          <select name="country" placeholder="country">
-            <option></option>
+          <label>Country / Ratings</label>
+          <div class="country-ratings">
+            <div>
+              <span class="info"></span>
+              <select name="country" placeholder="country">
+                <option></option>
 #set($countryFromPreferredLanguage = $countries.country)
 #if($countryFromPreferredLanguage)
   #set($defaultCountry = $countryFromPreferredLanguage.first)
@@ -33,9 +35,26 @@
   #set($defaultCountry = 'en')
 #end
 #foreach($country in $countries.countries)
-            <option value="$country.key" #if($tour && $country.key.toLowerCase() == $tour.country.toLowerCase() || !$tour && $country.key.toLowerCase() == $defaultCountry.toLowerCase()) selected #end>$country.value</option>
+                <option value="$country.key" #if($tour && $country.key.toLowerCase() == $tour.country.toLowerCase() || !$tour && $country.key.toLowerCase() == $defaultCountry.toLowerCase()) selected #end>$country.value</option>
 #end
-          </select>
+              </select>
+            </div>
+            <div>
+              <span class="info"></span>
+## the reference rating list; a new tournament gets its country's default (see Tournament.defaultRatings)
+#if($tour)
+  #set($ratingList = $tour.ratings)
+#elseif($defaultCountry.toLowerCase() == 'fr')
+  #set($ratingList = 'ffg')
+#else
+  #set($ratingList = 'egf')
+#end
+              <select name="ratings">
+                <option value="egf" #if($ratingList == 'egf') selected #end>EGF</option>
+                <option value="ffg" #if($ratingList == 'ffg') selected #end>FFG</option>
+              </select>
+            </div>
+          </div>
         </div>
         <div class="right eight wide field">
           <label>Location</label>
