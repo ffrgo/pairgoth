@@ -979,7 +979,8 @@ onLoad(() => {
   });
 
   // Refresh ratings — pulls latest rating/rank/pro for already-registered players from EGD/FFG.
-  // Source priority when a player has multiple external IDs: EGF > FFG > AGA. An honorary rank
+  // A player found in several lists takes the national one first: FFG > EGF > AGA in a French
+  // tournament (most French players also carry an EGD PIN), EGF > FFG > AGA elsewhere. An honorary rank
   // (rank decoupled from rating, in the edit form's "unchained" state) is kept: only the rating
   // is refreshed. The report lists those separately so the organizer can spot them.
   $('#refresh-ratings').on('click', async e => {
@@ -1014,13 +1015,15 @@ onLoad(() => {
     // Overwrite everything from the official source (rating, level, pro). The FFG licence
     // snapshot is refreshed for FR tournaments only (and only where the source carries it).
     let isFR = (tour_country || '').toLowerCase() === 'fr';
+    let priority = isFR ? ['ffg', 'egf', 'aga'] : ['egf', 'ffg', 'aga'];
     let changes = [], honoraryChanges = [], pinsFilled = [], notFound = [], payloads = [];
+    let used = new Set();
     for (let p of registered) {
       // Pick the first source with a hit, in priority order.
       let hit = null;
-      for (let src of ['egf', 'ffg', 'aga']) {
+      for (let src of priority) {
         let id = p[src];
-        if (id && lookup[src] && lookup[src][id]) { hit = lookup[src][id]; break; }
+        if (id && lookup[src] && lookup[src][id]) { hit = lookup[src][id]; used.add(src); break; }
       }
       if (!hit || hit.rating == null) {
         // surface the looked-up id(s) so a source mismatch (e.g. only EGF while FFG is active) is visible
@@ -1072,14 +1075,18 @@ onLoad(() => {
     if (lockedSkipped.length) sections.push({ label: `${lockedSkipped.length} locked (level preserved)`, items: lockedSkipped });
     if (notFound.length) sections.push({ label: `${notFound.length} not found in ratings DB`, items: notFound });
     if (failed) sections.push({ label: `${failed} failed`, items: lastError ? [lastError] : [] });
+    // which list, of which date: lets the organizer check the values against the federation's site
+    let lists = priority.filter(src => used.has(src))
+      .map(src => `${src.toUpperCase()} ${lookup.dates?.[src] || '?'}`).join(', ');
+    let title = lists ? `Ratings refresh (${lists})` : 'Ratings refresh';
     if (updated > 0) {
       // reload so the table reflects new values (incl. licence-only changes); report survives in storage.
-      store('refreshReport', { title: 'Ratings refresh', sections });
+      store('refreshReport', { title, sections });
       setTimeout(() => window.location.reload(), 200);
     } else if (sections.length) {
-      showReport('Ratings refresh', sections); // only not-found / failed: nothing changed, no reload
+      showReport(title, sections); // only not-found / failed: nothing changed, no reload
     } else {
-      showSuccess('Ratings refresh: no changes', true);
+      showSuccess(`${title}: no changes`, true);
     }
   });
   $('#copy-refresh-report').on('click', () => {

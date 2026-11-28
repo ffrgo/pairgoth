@@ -1,6 +1,7 @@
 package org.jeudego.pairgoth.web
 
 import com.republicate.kson.Json
+import com.republicate.kson.toJsonObject
 import org.jeudego.pairgoth.ratings.RatingsManager
 import org.jeudego.pairgoth.util.parse
 import org.jeudego.pairgoth.util.toString
@@ -12,7 +13,9 @@ import javax.servlet.http.HttpServletResponse
 /**
  * POST /api/ratings-lookup
  * Body: { "egf": ["pin1", "pin2"], "ffg": ["lic1"], "aga": [...] }
- * Response: { "egf": {"pin1": {"rating": 2050, "pro": 0, "license": "L"}, ...}, "ffg": {...}, "aga": {...} }
+ * Response: { "egf": {"pin1": {"rating": 2050, "pro": 0, "license": "L"}, ...}, "ffg": {...}, "aga": {...},
+ *             "dates": {"egf": "2026-11-01", "ffg": "2026-11-26"} }
+ * `dates` gives the date of each list in use.
  * `license` is present only for entries that carry it (FFG, and FR-propagated EGF).
  * `egf` is present on FFG entries whose echelle line carries the EGD PIN.
  *
@@ -56,6 +59,7 @@ class RatingsLookupServlet : HttpServlet() {
                 }
                 if (!bucket.isEmpty()) out[src] = bucket
             }
+            out["dates"] = RatingsManager.getRatingsDates().toJsonObject()
             out.toString(response.writer)
         } catch (e: Exception) {
             logger.error("ratings-lookup failed", e)

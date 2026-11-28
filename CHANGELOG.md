@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 and this project *will* adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with its 1.0.0 release.
 -->
 
+## [0.31]
+
+### Fixed
+
+- Refresh ratings, French tournaments: a player listed by the FFG gets the FFG ladder value, even with an EGD PIN; the EGD is only used for players the FFG does not list
+
+### Changed
+
+- The refresh report title gives the date of each rating list used
+
 ## [0.30] - 2026-11-27
 
 ### Added

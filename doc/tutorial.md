@@ -57,7 +57,7 @@ Instead of registering players one by one you can:
 - **Import an OpenGotha tournament** from the home page: players, pairings and results come along.
 - **Sync from website**, if your tournament is connected to an event website (see [below](#connecting-to-an-event-website)).
 
-Once players are registered, **Refresh ratings** updates every registered player's rank and rating from the current rating lists, which is useful when registration opened weeks before the tournament. Do it before round 1.
+Once players are registered, **Refresh ratings** updates every registered player's rank and rating from the current rating lists, which is useful when registration opened weeks before the tournament. Do it before round 1. In a French tournament, a player listed by the FFG gets the FFG ladder value, and only players the FFG does not list are looked up in the EGD; elsewhere the EGD comes first. The report's title gives the date of each list used.
 
 ## Teams
 
