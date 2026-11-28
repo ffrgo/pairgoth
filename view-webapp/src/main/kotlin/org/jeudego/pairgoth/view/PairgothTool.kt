@@ -164,6 +164,10 @@ class PairgothTool {
     fun ratingOffset(ratings: String?): Int = if (ratings.equals("ffg", ignoreCase = true)) FFG_OFFSET else 0
     fun displayRating(rating: Int, ratings: String?): Int = rating - ratingOffset(ratings)
 
+    // teams by decreasing level (their rating follows the tournament's team level setting), then name
+    fun byLevel(teams: Collection<Json.Object>): List<Json.Object> =
+        teams.sortedWith(compareByDescending<Json.Object> { it.getInt("rating") ?: 0 }.thenBy { it.getString("name") })
+
     fun getTeamables(players: Collection<Json.Object>, teams: Collection<Json.Object>): List<Json.Object> {
         val teamed = teams.flatMap { team ->
             team.getArray("players")!!.map { it -> it as Long }

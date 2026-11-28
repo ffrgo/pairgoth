@@ -476,6 +476,11 @@ class TeamTournament(
             club?.also { json["club"] = it }
             json["names"] = playerIds.mapNotNull { players[it]?.fullName() }.toJsonArray()
             json["ranks"] = playerIds.mapNotNull { players[it]?.rank }.toJsonArray()
+            // in board order: the order activePlayers() pairs them in
+            json["members"] = teamPlayers.sortedByDescending { it.rating }.map { player ->
+                Json.Object("id" to player.id, "name" to player.fullName(), "rank" to player.rank,
+                    "pro" to player.pro, "rating" to player.rating)
+            }.toJsonArray()
         }
         val teamOfIndividuals: Boolean get() = type.individual
 

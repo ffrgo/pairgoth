@@ -837,6 +837,17 @@
       #teams-content { display: none !important; }
       #print-teams { display: block; }
     }
+    /* two teams per row, a team never split across pages */
+    .teams-print {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1em;
+      align-items: start;
+      .ui.table.team-print {
+        margin: 0;
+        break-inside: avoid;
+      }
+    }
 
     /* should final/preliminary column be printed? */
     /* #players-list tr > :first-child {           */

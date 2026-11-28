@@ -89,21 +89,29 @@ $number.format('#0.00 €', $ttc)##
     </table>
 #end
 
+## teams by level, members in board order
 #macro(teamsTable $teams)
-    <table class="ui striped table">
+  <div class="teams-print">
+  #foreach($team in $utils.byLevel($teams))
+    <table class="ui table team-print">
       <thead>
       <tr>
-        <th>$translate.translate('Team')</th>
-        <th>$translate.translate('Members')</th>
+        <th colspan="2" class="left">$esc.html($team.name)#if($team.country) ($team.country)#end</th>
+        <th>#rank($team.rank)</th>
+        <th>$utils.displayRating($team.rating, $tour.ratings)</th>
       </tr>
       </thead>
       <tbody>
-  #foreach($team in $teams)
+    #foreach($member in $team.members)
       <tr>
-        <td class="left">${team.name}#if($team.country) ($team.country)#end</td>
-        <td class="left">#foreach($name in $team.names)${name} (#rank($team.ranks[$foreach.index] 0))#if($foreach.hasNext), #end#end</td>
+        <td>$foreach.count</td>
+        <td class="left">$esc.html($member.name)</td>
+        <td>#rank($member.rank $member.pro)</td>
+        <td>$utils.displayRating($member.rating, $tour.ratings)</td>
       </tr>
-  #end
+    #end
       </tbody>
     </table>
+  #end
+  </div>
 #end

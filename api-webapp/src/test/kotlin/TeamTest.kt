@@ -33,7 +33,7 @@ class TeamTest {
         assertTrue(resp.getBoolean("success") == true, "expecting success")
         val aTeamID = resp.getInt("id") ?: error("no null allowed here")
         resp = TestAPI.get("/api/tour/$aTeamTournamentID/team/$aTeamID").asObject()
-        assertEquals("""{"id":$aTeamID,"name":"The Buffallos","players":[$aTeamPlayerID,$anotherTeamPlayerID],"rating":1750,"rank":-3,"country":"FR","names":["Burma Nestor","Poirot Hercule"],"ranks":[-5,-1]}""", resp.toString(), "expecting team description")
+        assertEquals("""{"id":$aTeamID,"name":"The Buffallos","players":[$aTeamPlayerID,$anotherTeamPlayerID],"rating":1750,"rank":-3,"country":"FR","names":["Burma Nestor","Poirot Hercule"],"ranks":[-5,-1],"members":[{"id":$anotherTeamPlayerID,"name":"Poirot Hercule","rank":-1,"pro":0,"rating":1950},{"id":$aTeamPlayerID,"name":"Burma Nestor","rank":-5,"pro":0,"rating":1550}]}""", resp.toString(), "expecting team description, members in board order")
         arr = TestAPI.get("/api/tour/$aTeamTournamentID/pair/1").asObject().getArray("pairables")
         assertEquals("[$aTeamID]", arr.toString(), "expecting a singleton array")
         // a player belongs to at most one team: reusing them must be refused
