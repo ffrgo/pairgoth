@@ -218,13 +218,15 @@ add_filter('rest_post_dispatch', function ($result, $server, $request) {
 /* ------------------------------------------------------------------ front-end rendering */
 
 /**
- * One published view, preceded by its navigation. $html is echoed verbatim — see the trust
- * model at the top of this file.
+ * One published view, preceded by its navigation. Every published round is in the page, each in
+ * its pane, all but the current one hidden: the navigation switches them in place (see the script
+ * below), so the host page's own tabs and scroll position stay as they are. $html is echoed
+ * verbatim — see the trust model at the top of this file.
  */
 function pgp_render($post_id, $view = null, $round = null, $nav = true, $pinned = false) {
     $available = pgp_available($post_id);
     // A pinned view (shortcode view="…") shows that view only, never another one in its place,
-    // and keeps its round and anchor to itself: several embeds can share a page.
+    // and keeps its round to itself: several embeds can share a page.
     if ($pinned) {
         $available = isset($available[$view]) ? [$view => $available[$view]] : [];
     }
@@ -233,50 +235,82 @@ function pgp_render($post_id, $view = null, $round = null, $nav = true, $pinned 
     }
     $view = $view && isset($available[$view]) ? $view : array_key_first($available);
     $rounds = $available[$view];
-    $round = ($round !== null && in_array((int) $round, $rounds, true)) ? (int) $round : end($rounds);
-    $html = pgp_stored($post_id, $view, $round);
-    if ($html === null) {
+    $round = ($round !== null && in_array((int) $round, $rounds, true)) ? (int) $round : pgp_latest_round($post_id, $view, $rounds);
+    if (pgp_stored($post_id, $view, $round) === null) {
         return '<p class="pairgoth-empty">' . esc_html__('Nothing published yet.', 'pairgoth-publish') . '</p>';
     }
-    $anchor = $pinned ? 'pairgoth-' . $view : 'pairgoth';
-    $out = $nav ? pgp_nav($available, $view, $round, $pinned ? pgp_round_param($view) : null, $anchor) : '';
-    $stamp = (int) get_post_meta($post_id, pgp_stamp_key($view, $round), true);
-    if ($stamp) {
-        $out .= '<p class="pairgoth-stamp">' . esc_html(sprintf(
-            /* translators: %s: date and time of the last publication */
-            __('Published %s', 'pairgoth-publish'),
-            wp_date(get_option('date_format') . ' ' . get_option('time_format'), $stamp))) . '</p>';
+    // each view opens on the round asked for, else on its round published last
+    $current = [];
+    foreach ($available as $v => $rs) {
+        $current[$v] = $v === $view ? $round : pgp_latest_round($post_id, $v, $rs);
     }
-    // The id is the nav links' scroll target, so a round change lands on the tables
-    // even when the block sits at the bottom of a long page.
-    return '<div class="pairgoth-publish" id="' . esc_attr($anchor) . '">' . $out . $html . '</div>';
+    $out = $nav ? pgp_nav($available, $view, $current, $pinned ? pgp_round_param($view) : null) : '';
+    $panes = $nav ? $available : [$view => [$round]];
+    foreach ($panes as $v => $rs) {
+        foreach ($rs as $r) {
+            $html = pgp_stored($post_id, $v, $r);
+            if ($html === null) continue;
+            $out .= sprintf('<div class="pairgoth-pane" data-view="%s" data-round="%d"%s>',
+                    esc_attr($v), $r, $v === $view && $r === $round ? '' : ' hidden')
+                . pgp_stamp($post_id, $v, $r) . $html . '</div>';
+        }
+    }
+    $anchor = $pinned ? 'pairgoth-' . $view : 'pairgoth';
+    return '<div class="pairgoth-publish" id="' . esc_attr($anchor) . '">' . $out . '</div>';
+}
+
+function pgp_stamp($post_id, $view, $round) {
+    $stamp = (int) get_post_meta($post_id, pgp_stamp_key($view, $round), true);
+    return $stamp ? '<p class="pairgoth-stamp">' . esc_html(sprintf(
+        /* translators: %s: date and time of the last publication */
+        __('Published %s', 'pairgoth-publish'),
+        wp_date(get_option('date_format') . ' ' . get_option('time_format'), $stamp))) . '</p>' : '';
 }
 
 /**
- * View tabs + round links, as plain links carrying pgv/pgr on the current URL.
- * A pinned view's round links carry its own parameter instead ($round_param), and leave the
- * other embeds' parameters on the URL.
+ * The round of a view published last, shown first: a mistaken publish of a later round must not
+ * hide the ones that follow. Equal or missing times fall back to the highest round.
+ */
+function pgp_latest_round($post_id, $view, $rounds) {
+    $latest = end($rounds);
+    $time = -1;
+    foreach ($rounds as $r) {
+        $t = (int) get_post_meta($post_id, pgp_stamp_key($view, $r), true);
+        if ($t >= $time) {
+            $time = $t;
+            $latest = $r;
+        }
+    }
+    return $latest;
+}
+
+/**
+ * View tabs + one round list per view, as plain links carrying pgv/pgr on the current URL (or, for
+ * a pinned view, its own $round_param, leaving the other embeds' parameters on the URL). The script
+ * switches panes in place; the links themselves still work in a new tab or without the script.
  * A list with a single entry would be a link to the page itself: not rendered.
  */
-function pgp_nav($available, $view, $round, $round_param = null, $anchor = 'pairgoth') {
+function pgp_nav($available, $view, $current, $round_param = null) {
     $labels = pgp_views();
     $here = remove_query_arg($round_param ? [$round_param] : ['pgv', 'pgr']);
     $out = '';
     if (count($available) > 1) {
         $out .= '<ul class="pairgoth-views">';
-        foreach ($available as $v => $rounds) {
-            $target = add_query_arg(['pgv' => $v, 'pgr' => $v === $view ? $round : end($rounds)], $here);
-            $out .= sprintf('<li class="%s"><a href="%s">%s</a></li>',
-                $v === $view ? 'current' : '', esc_url($target . '#' . $anchor), esc_html($labels[$v]));
+        foreach (array_keys($available) as $v) {
+            // another view opens on its own default round
+            $out .= sprintf('<li class="%s"><a href="%s" data-view="%s">%s</a></li>',
+                $v === $view ? 'current' : '', esc_url(add_query_arg(['pgv' => $v], $here)),
+                esc_attr($v), esc_html($labels[$v]));
         }
         $out .= '</ul>';
     }
-    if (count($available[$view]) > 1) {
-        $out .= '<ul class="pairgoth-rounds">';
-        foreach ($available[$view] as $r) {
-            $target = add_query_arg($round_param ? [$round_param => $r] : ['pgv' => $view, 'pgr' => $r], $here);
-            $out .= sprintf('<li class="%s"><a href="%s">%s</a></li>',
-                $r === $round ? 'current' : '', esc_url($target . '#' . $anchor),
+    foreach ($available as $v => $rounds) {
+        if (count($rounds) < 2) continue;
+        $out .= sprintf('<ul class="pairgoth-rounds" data-view="%s"%s>', esc_attr($v), $v === $view ? '' : ' hidden');
+        foreach ($rounds as $r) {
+            $target = add_query_arg($round_param ? [$round_param => $r] : ['pgv' => $v, 'pgr' => $r], $here);
+            $out .= sprintf('<li class="%s"><a href="%s" data-view="%s" data-round="%d">%s</a></li>',
+                $r === $current[$v] ? 'current' : '', esc_url($target), esc_attr($v), $r,
                 esc_html(sprintf(/* translators: %d: round number */ __('R%d', 'pairgoth-publish'), $r)));
         }
         $out .= '</ul>';
@@ -322,16 +356,55 @@ add_action('wp_enqueue_scripts', function () {
     // Navigation only: the published tables carry their own styles.
     wp_register_style('pairgoth-publish', false, [], PGP_VERSION);
     wp_enqueue_style('pairgoth-publish');
+    // Prefixed by the wrapper, to outweigh themes' rules on page content; the list resets need
+    // !important too, since themes style content lists by id (Divi: #left-area ul { list-style-type: disc }).
     wp_add_inline_style('pairgoth-publish', '
-.pairgoth-nav ul { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
-.pairgoth-nav a { text-decoration: none; }
-.pairgoth-views { gap: .25em; border-bottom: 1px solid rgba(128,128,128,.4); }
-.pairgoth-views li { margin-bottom: -1px; }
-.pairgoth-views a { display: inline-block; padding: .25em .9em; border: 1px solid transparent; border-radius: .4em .4em 0 0; }
-.pairgoth-views li.current a { font-weight: bold; border-color: rgba(128,128,128,.4); border-bottom-color: #fff; background: #fff; border-bottom-color: Canvas; background: Canvas; }
-.pairgoth-rounds { gap: .6em; margin-top: .5em; }
-.pairgoth-rounds li.current a { font-weight: bold; text-decoration: underline; }
-.pairgoth-stamp { font-size: .85em; font-style: italic; opacity: .7; }');
+.pairgoth-publish .pairgoth-nav ul { display: flex; flex-wrap: wrap; list-style: none !important; margin: 0 !important; padding: 0 !important; }
+.pairgoth-publish .pairgoth-nav li { list-style: none !important; margin: 0; padding: 0; }
+.pairgoth-publish .pairgoth-nav li::before { content: none; }
+.pairgoth-publish .pairgoth-nav a { text-decoration: none; }
+.pairgoth-publish .pairgoth-views { gap: .25em; border-bottom: 1px solid rgba(128,128,128,.4); }
+.pairgoth-publish .pairgoth-views li { margin-bottom: -1px; }
+.pairgoth-publish .pairgoth-views a { display: inline-block; padding: .25em .9em; border: 1px solid transparent; border-radius: .4em .4em 0 0; }
+.pairgoth-publish .pairgoth-views li.current a { font-weight: bold; border-color: rgba(128,128,128,.4); border-bottom-color: #fff; background: #fff; border-bottom-color: Canvas; background: Canvas; }
+.pairgoth-publish .pairgoth-rounds { gap: .6em; margin-top: .5em; }
+.pairgoth-publish .pairgoth-rounds a { text-decoration: underline; }
+.pairgoth-publish .pairgoth-rounds li.current a { font-weight: bold; text-decoration: none; }
+.pairgoth-publish .pairgoth-stamp { font-size: .85em; font-style: italic; opacity: .7; }
+.pairgoth-publish [hidden] { display: none !important; }');
+    // The nav switches panes in place, and puts the choice in the address bar for a reload or a
+    // shared link. A modified click (new tab) follows the link as usual.
+    wp_register_script('pairgoth-publish', false, [], PGP_VERSION, true);
+    wp_enqueue_script('pairgoth-publish');
+    wp_add_inline_script('pairgoth-publish', '
+document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".pairgoth-nav a[data-view]");
+    if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var box = a.closest(".pairgoth-publish"), view = a.getAttribute("data-view"), round = a.getAttribute("data-round");
+    if (round === null) {
+        var chosen = box.querySelector(".pairgoth-rounds[data-view=\\"" + view + "\\"] li.current a")
+            || box.querySelector(".pairgoth-pane[data-view=\\"" + view + "\\"]");
+        if (!chosen) return;
+        round = chosen.getAttribute("data-round");
+    }
+    e.preventDefault();
+    box.querySelectorAll(".pairgoth-pane").forEach(function (pane) {
+        pane.hidden = pane.getAttribute("data-view") !== view || pane.getAttribute("data-round") !== round;
+    });
+    box.querySelectorAll(".pairgoth-views a").forEach(function (link) {
+        link.parentNode.classList.toggle("current", link.getAttribute("data-view") === view);
+    });
+    box.querySelectorAll(".pairgoth-rounds").forEach(function (list) {
+        list.hidden = list.getAttribute("data-view") !== view;
+        list.querySelectorAll("a").forEach(function (link) {
+            if (!list.hidden) link.parentNode.classList.toggle("current", link.getAttribute("data-round") === round);
+        });
+    });
+    var url = new URL(location.href);
+    new URL(a.href).searchParams.forEach(function (value, key) { url.searchParams.set(key, value); });
+    if (a.getAttribute("data-round") === null) url.searchParams.delete("pgr");
+    history.replaceState(history.state, "", url);
+});');
 });
 
 /* ------------------------------------------------------------------ admin */

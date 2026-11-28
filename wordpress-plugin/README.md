@@ -69,8 +69,10 @@ tournament in an existing page instead:
 
 Optional attributes: `view="pairings|standings"`, `round="3"`, `nav="no"`.
 
-Visitors switch view and round through `?pgv=` / `?pgr=` links, on the tournament page and around
-the shortcode alike.
+Visitors switch view and round in place, on the tournament page and around the shortcode alike:
+every published round is in the page, and the links swap them without reloading, so your page's
+own tabs and scroll position stay put. The address bar follows (`?pgv=` / `?pgr=`), for a reload or
+a shared link; a link opened in a new tab shows that round directly.
 
 With `view`, the embed shows that view only: no view tabs, and "Nothing published yet" rather than
 the other view. Its round links use their own parameter (`?pgr_standings=`), so a page can hold one

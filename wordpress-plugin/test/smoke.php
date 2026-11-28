@@ -170,34 +170,41 @@ check('empty body → 400',
 check('nothing was created for a rejected push', count($POSTS) === 1);
 
 // --- rendering
+// the pane a visitor sees (the others are in the page too, hidden, for the nav to switch to)
+function shown($html) {
+    preg_match_all('/<div class="pairgoth-pane" data-view="[a-z]+" data-round="\d+">(.*?)<\/div>/s', $html, $m);
+    return implode('', $m[1]);
+}
 $html = pgp_render($post->ID, null, null);
-check('defaults to the first view, latest round', strpos($html, '<p>corrected</p>') !== false);
+check('defaults to the first view, latest round', strpos(shown($html), '<p>corrected</p>') !== false);
+check('every published round is in the page, one of them shown',
+    substr_count($html, 'class="pairgoth-pane"') === 3 && substr_count($html, '" hidden>') === 2
+    && strpos($html, 'class="pairgoth-pane" data-view="pairings" data-round="3">') !== false);
 check('nav offers both views', strpos($html, 'Standings') !== false && strpos($html, 'Pairings') !== false);
 check('rendered block carries the scroll anchor', strpos($html, 'id="pairgoth"') !== false);
-check('nav links target the anchor', strpos($html, '#pairgoth') !== false);
-check('explicit round honoured', strpos(pgp_render($post->ID, 'pairings', 1), '<p>pairings r1</p>') !== false);
-check('unknown round falls back to the latest', strpos(pgp_render($post->ID, 'pairings', 99), '<p>corrected</p>') !== false);
-check('unknown view falls back to an available one', strpos(pgp_render($post->ID, 'nope', null), '<p>corrected</p>') !== false);
+check('nav links carry no anchor (themes take those for in-page scrolls)', strpos($html, '#pairgoth') === false);
+check('explicit round honoured', strpos(shown(pgp_render($post->ID, 'pairings', 1)), '<p>pairings r1</p>') !== false);
+check('unknown round falls back to the latest', strpos(shown(pgp_render($post->ID, 'pairings', 99)), '<p>corrected</p>') !== false);
+check('unknown view falls back to an available one', strpos(shown(pgp_render($post->ID, 'nope', null)), '<p>corrected</p>') !== false);
 check('a page with nothing published says so', strpos(pgp_render(999, null, null), 'Nothing published') !== false);
 check('nav can be suppressed', strpos(pgp_render($post->ID, null, null, false), 'pairgoth-nav') === false);
 
 // a pinned view (shortcode view="…") shows that view only and keeps its round to itself
 $pinned = pgp_render($post->ID, 'standings', null, true, true);
-check('pinned view shows its own view', strpos($pinned, '<p>standings r2</p>') !== false);
+check('pinned view shows its own view', strpos(shown($pinned), '<p>standings r2</p>') !== false && strpos($pinned, 'pairings r1') === false);
 check('pinned view has no view tabs', strpos($pinned, 'pairgoth-views') === false);
 check('pinned view has its own anchor', strpos($pinned, 'id="pairgoth-standings"') !== false);
 $pinnedRounds = pgp_render($post->ID, 'pairings', null, true, true);
 check('pinned round links carry their own parameter',
     strpos($pinnedRounds, 'pgr_pairings=1') !== false && strpos($pinnedRounds, 'pgv=') === false);
-check('pinned round links target their own anchor', strpos($pinnedRounds, '#pairgoth-pairings') !== false);
 check('a pinned view with nothing published says so, rather than showing another view',
     strpos(pgp_render($post->ID, 'results', null, true, true), 'Nothing published') !== false);
 $_GET['pgr_pairings'] = '1';
 check('the shortcode reads its own round parameter',
-    strpos(call_user_func($GLOBALS['HOOKS']['shortcode_pairgoth'][0], ['code' => '20260712-club', 'view' => 'pairings']), '<p>pairings r1</p>') !== false);
+    strpos(shown(call_user_func($GLOBALS['HOOKS']['shortcode_pairgoth'][0], ['code' => '20260712-club', 'view' => 'pairings'])), '<p>pairings r1</p>') !== false);
 $_GET['pgr'] = '3';
-check('and ignores the unpinned one', strpos(call_user_func($GLOBALS['HOOKS']['shortcode_pairgoth'][0],
-    ['code' => '20260712-club', 'view' => 'pairings']), '<p>pairings r1</p>') !== false);
+check('and ignores the unpinned one', strpos(shown(call_user_func($GLOBALS['HOOKS']['shortcode_pairgoth'][0],
+    ['code' => '20260712-club', 'view' => 'pairings'])), '<p>pairings r1</p>') !== false);
 unset($_GET['pgr_pairings'], $_GET['pgr']);
 
 // --- the code box: recovery path after a short-name rename in pairgoth
@@ -233,6 +240,22 @@ check('rewrite rules flushed once for this version', ($GLOBALS['FLUSHES'] ?? 0) 
 update_option(PGP_REWRITE_OPT, '0.0.1');
 fire('init');
 check('and again after an update', $GLOBALS['FLUSHES'] === 2);
+
+// --- the round published last is shown first (a premature "after round 3" must not hide round 2)
+pgp_route_publish(new WP_REST_Request(['code' => 'lim', 'round' => '3'], '<p>premature r3</p>'), 'standings');
+pgp_route_publish(new WP_REST_Request(['code' => 'lim', 'round' => '2'], '<p>fresh r2</p>'), 'standings');
+pgp_route_publish(new WP_REST_Request(['code' => 'lim', 'round' => '2'], '<p>pairings r2</p>'), 'pairings');
+$lim = pgp_find_tournament('lim');
+update_post_meta($lim->ID, pgp_stamp_key('standings', 3), 1000);
+update_post_meta($lim->ID, pgp_stamp_key('standings', 2), 2000);
+check('the round published last is the default', strpos(shown(pgp_render($lim->ID, 'standings', null)), 'fresh r2') !== false);
+check('a later round stays reachable', strpos(shown(pgp_render($lim->ID, 'standings', 3)), 'premature r3') !== false);
+$tabs = pgp_render($lim->ID, 'pairings', null);
+check('the other view\'s round list is in the page, hidden',
+    strpos($tabs, '<ul class="pairgoth-rounds" data-view="standings" hidden>') !== false
+    && strpos($tabs, '<li class="current"><a href="https://club.example/tournaments/x?pgv=standings&pgr=2"') !== false);
+check('a view tab opens the other view on its own default round',
+    preg_match('/href="[^"]*pgv=standings(?![^"]*pgr=)[^"]*"/', $tabs) === 1);
 
 // --- self-hosted updates
 $check = function () { return $GLOBALS['HOOKS']['update_plugins_pairgoth.jeudego.org'][0](false, [], 'pairgoth-publish/pairgoth-publish.php'); };
