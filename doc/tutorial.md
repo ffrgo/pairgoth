@@ -112,3 +112,13 @@ The **Export** button on the **Information** tab saves the whole tournament in o
 ## Connecting to an event website
 
 If your tournament has a website (a club page, a federation site or a larger platform), pairgoth can **publish** pairings, results and standings to it (the **Publish to website** buttons) and **pull** the player roster from it (**Sync from website** on the **Registration** tab). For a single club tournament, that is all you need: enter the website's address and secret in the **Publication** dialog of the **Information** tab (edit mode), and check them with **Test**. Larger multi-event setups, such as a national championship or the EGC, can add single sign-on and per-operator access. The [reference](reference#connecting-to-an-event-website) summarizes the possible setups and the [technical documentation](technical#deployment-profiles) explains how to configure them.
+
+### WordPress websites
+
+If the website runs WordPress (5.8 or later), install the pairgoth publish plugin, downloadable from [pairgoth's home page](https://pairgoth.jeudego.org/):
+
+1. In WordPress, **Plugins → Add New → Upload Plugin**: upload the zip, then activate *Pairgoth Publish*. Later versions arrive as ordinary plugin updates.
+2. **Settings → Pairgoth Publish**: save a secret (the page offers one). The page then shows the website URL.
+3. In pairgoth, enter that URL and the secret in the tournament's **Publication** dialog.
+
+Each tournament you publish gets its own page under `/tournaments/`. To show it inside an existing page, add the `[pairgoth code="<short name>"]` shortcode. Pairgoth does not pull the roster from WordPress: **Sync from website** is not offered there.

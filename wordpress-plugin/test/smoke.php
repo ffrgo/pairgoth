@@ -26,7 +26,11 @@ function add_shortcode($name, $cb) { $GLOBALS['HOOKS']['shortcode_' . $name][] =
 function shortcode_atts($pairs, $atts) { return array_merge($pairs, array_intersect_key((array) $atts, $pairs)); }
 function register_post_type(...$a) {}
 function load_plugin_textdomain(...$a) {}
-function plugin_basename($f) { return basename($f); }
+function plugin_basename($f) { return 'pairgoth-publish/' . basename($f); }
+define('WP_PLUGIN_DIR', sys_get_temp_dir() . '/pgp-smoke-' . getmypid());
+function wp_remote_get($url, $args = []) { return $GLOBALS['REMOTE'] ?? new WP_Error('http', 'down'); }
+function wp_remote_retrieve_response_code($r) { return $r['code']; }
+function wp_remote_retrieve_body($r) { return $r['body']; }
 function register_rest_route(...$a) {}
 function register_setting(...$a) {}
 function add_options_page(...$a) {}
@@ -229,6 +233,25 @@ check('rewrite rules flushed once for this version', ($GLOBALS['FLUSHES'] ?? 0) 
 update_option(PGP_REWRITE_OPT, '0.0.1');
 fire('init');
 check('and again after an update', $GLOBALS['FLUSHES'] === 2);
+
+// --- self-hosted updates
+$check = function () { return $GLOBALS['HOOKS']['update_plugins_pairgoth.jeudego.org'][0](false, [], 'pairgoth-publish/pairgoth-publish.php'); };
+$GLOBALS['REMOTE'] = ['code' => 200, 'body' => '{"version":"0.32","package":"https://pairgoth.jeudego.org/resources/pairgoth-publish-0.32.zip"}'];
+$u = $check();
+check('the latest version is offered', is_array($u) && $u['version'] === '0.32' && $u['slug'] === 'pairgoth-publish'
+    && strpos($u['package'], 'pairgoth-publish-0.32.zip') !== false);
+check('another plugin of the same host is left alone',
+    $GLOBALS['HOOKS']['update_plugins_pairgoth.jeudego.org'][0](false, [], 'other/other.php') === false);
+$GLOBALS['REMOTE'] = ['code' => 200, 'body' => '<html>oops</html>'];
+check('an unreadable answer offers nothing', $check() === false);
+unset($GLOBALS['REMOTE']);
+check('an unreachable host offers nothing', $check() === false);
+$GLOBALS['REMOTE'] = ['code' => 200, 'body' => '{"version":"0.32","package":"https://x/p.zip"}'];
+mkdir(WP_PLUGIN_DIR);
+symlink(dirname(__DIR__), WP_PLUGIN_DIR . '/pairgoth-publish');
+check('a linked git checkout is never offered an update', $check() === false);
+unlink(WP_PLUGIN_DIR . '/pairgoth-publish');
+rmdir(WP_PLUGIN_DIR);
 
 echo "\n$ok passed, $ko failed\n";
 exit($ko === 0 ? 0 : 1);

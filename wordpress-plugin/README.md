@@ -25,8 +25,15 @@ plugin's 404). The spec section linked above documents both endpoints for anyone
 
 ## Install
 
-Copy this directory into the site as `wp-content/plugins/pairgoth-publish/`, then activate
-*Pairgoth Publish* in the plugins list. No dependency, no build step: the plugin is the single
+Download the zip from [pairgoth's home page](https://pairgoth.jeudego.org/) and upload it in
+*Plugins → Add New → Upload Plugin*, then activate *Pairgoth Publish*. WordPress 5.8 or later.
+
+Updates arrive like those of any other plugin: an update notice, or automatic updates once
+*Enable auto-updates* is ticked on the plugin's row. The plugin is not on wordpress.org: WordPress
+asks pairgoth's site instead (the `Update URI` header). The plugin follows pairgoth's version number.
+
+A copy of this directory linked into `wp-content/plugins/` (a git checkout) is never offered an
+update: the updater would delete the checkout through the link. Update it with `git pull`. No dependency, no build step: the plugin is the single
 `pairgoth-publish.php` file (`test/` is for developing it and can be left behind).
 
 ## Configure

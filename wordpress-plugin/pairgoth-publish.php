@@ -3,10 +3,11 @@
  * Plugin Name:       Pairgoth Publish
  * Plugin URI:        https://pairgoth.jeudego.org/
  * Description:       Receives pairings, results and standings pushed by pairgoth and publishes them on the club site.
- * Version:           0.3.1
- * Requires at least: 5.6
+ * Version:           0.31
+ * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Pairgoth
+ * Update URI:        https://pairgoth.jeudego.org/resources/pairgoth-publish.json
  * License:           GPLv2 or later
  * Text Domain:       pairgoth-publish
  * Domain Path:       /languages
@@ -29,7 +30,7 @@ const PGP_NS         = 'pairgoth/v1';
 const PGP_CPT        = 'pairgoth_tournament';
 const PGP_SECRET_OPT = 'pairgoth_publish_secret';
 const PGP_CODE_META  = '_pairgoth_code';
-const PGP_VERSION    = '0.3.1';
+const PGP_VERSION    = '0.31'; // pairgoth's version, set by version.sh
 const PGP_REWRITE_OPT = 'pairgoth_publish_rewrite';
 
 /** Views pairgoth can push. 'pairings' also carries results (same endpoint, richer table). */
@@ -37,6 +38,23 @@ function pgp_views() {
     return ['pairings' => __('Pairings & results', 'pairgoth-publish'),
             'standings' => __('Standings', 'pairgoth-publish')];
 }
+
+/* ------------------------------------------------------------------ updates */
+
+/*
+ * Not on wordpress.org: WordPress's own update check asks the host of the Update URI header, which
+ * serves the latest version as {version, package, url}. Notices and auto-updates then work as usual.
+ */
+add_filter('update_plugins_pairgoth.jeudego.org', function ($update, $plugin_data, $plugin_file) {
+    if ($plugin_file !== plugin_basename(__FILE__)) return $update;
+    // a linked git checkout updates by git pull: the upgrader would delete it through the link
+    if (is_link(WP_PLUGIN_DIR . '/' . dirname($plugin_file))) return $update;
+    $response = wp_remote_get('https://pairgoth.jeudego.org/resources/pairgoth-publish.json', ['timeout' => 10]);
+    if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) return $update;
+    $latest = json_decode(wp_remote_retrieve_body($response), true);
+    if (!is_array($latest) || empty($latest['version']) || empty($latest['package'])) return $update;
+    return $latest + ['slug' => 'pairgoth-publish'];
+}, 10, 3);
 
 /* ------------------------------------------------------------------ custom post type */
 

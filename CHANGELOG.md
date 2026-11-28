@@ -22,8 +22,8 @@ and this project *will* adheres to [Semantic Versioning](https://semver.org/spec
 - Team tournaments: the individual standings have a Team column
 - Team tournaments: printing the Teams tab lists teams by level, each with its players in board order, rank and rating
 - Team tournaments publish their standings only
-- WordPress plugin 0.3.0: with `view="pairings"` or `view="standings"` to publish only standings or pairings
-- WordPress plugin 0.3.1: the `/tournaments/` pages work on a fresh install or update, with no permalinks save
+- WordPress plugin: with `view="pairings"` or `view="standings"` to publish only standings or pairings
+- WordPress plugin: the `/tournaments/` pages work on a fresh install or update, with no permalinks save
 
 ### Fixed
 

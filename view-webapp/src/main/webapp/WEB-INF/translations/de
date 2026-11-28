@@ -217,7 +217,7 @@ For any further help or question, contact us	Für weitere Hilfe oder bei Fragen,
 by email	per E-Mail
 or	oder
 on our discord channel	auf unserem Discord-Kanal
-standalone installer for Windows with Java included	Windows-Installation, inklusive Java
+standalone installer for Windows with Java included	herunterladen, inklusive Java
 (please ensure that your Windows user has administrative rights).	(benötigt einen Windows-Benutzer mit Administratorrechten).
 AGA rules	AGA-Regeln
 initialized from rating	Aus dem Rating übernommen
@@ -253,3 +253,10 @@ Secret	Geheimnis
 Leave blank to publish to	Leer lassen, um zu veröffentlichen auf
 Leave blank: no publication.	Leer lassen: keine Veröffentlichung.
 Test	Testen
+Publish on your website	Auf Ihrer Website veröffentlichen
+Download _BLANK_WINDOWS	Den Windows-Installer von
+You can publish pairings, results and standings on your WordPress event website using the	Sie können Paarungen, Ergebnisse und Tabellen auf der WordPress-Website Ihrer Veranstaltung mit dem
+Pairgoth WordPress plugin	WordPress-Plugin von pairgoth
+, which you can	 veröffentlichen, das Sie
+download here	hier herunterladen
+_BLANK_WPDOWNLOAD	 können
