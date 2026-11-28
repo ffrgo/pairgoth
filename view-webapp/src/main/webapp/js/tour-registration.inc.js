@@ -63,9 +63,19 @@ function displayRank(rank, pro) {
   return rank < 0 ? `${-rank}k` : `${rank + 1}d`;
 }
 
+// The rating field shows ratingOffset less than the stored rating (FFG ladder scale in French tournaments)
+function formRating() {
+  let value = parseInt($('#rating')[0].value);
+  return isNaN(value) ? NaN : value + ratingOffset;
+}
+function setFormRating(rating) {
+  let value = parseInt(rating);
+  $('#rating')[0].value = isNaN(value) ? '' : value - ratingOffset;
+}
+
 // Chain detection: chain is "on" iff the dropdown value matches what the rating implies in the active domain.
 function updateChainState() {
-  let rating = parseInt($('#rating')[0].value);
+  let rating = formRating();
   let rankValue = $('#rank')[0].value;
   let isPro = isProFormValue(rankValue);
   let isAmateur = !isPro && rankValue !== '' && !isNaN(parseInt(rankValue));
@@ -87,9 +97,8 @@ function updateChainState() {
 // Derive rating from the current rank dropdown (pro -> canonical pro rating, else amateur rank rating).
 function syncRatingFromRank() {
   let rankValue = $('#rank')[0].value;
-  let ratingCtl = $('#player input[name="rating"]')[0];
-  if (isProFormValue(rankValue)) ratingCtl.value = proLevelToRating(proLevelOf(rankValue));
-  else if (rankValue !== '') ratingCtl.value = rankIntToRating(parseInt(rankValue));
+  if (isProFormValue(rankValue)) setFormRating(proLevelToRating(proLevelOf(rankValue)));
+  else if (rankValue !== '') setFormRating(rankIntToRating(parseInt(rankValue)));
 }
 
 // When rating and rank are unlinked, the "Rank" field is an honorary grade used only for display.
@@ -103,7 +112,7 @@ function updateLinkHints() {
     if (rankInfo) rankInfo.innerHTML = '';
     return;
   }
-  let rating = parseInt(ratingEl ? ratingEl.value : NaN);
+  let rating = ratingEl ? formRating() : NaN;
   if (ratingInfo) ratingInfo.innerHTML = isNaN(rating) ? '' : `<i>Effective rank used for pairing: ${displayRank(ratingToRankInt(rating))}</i>`;
   if (rankInfo) rankInfo.innerHTML = '<i>Honorary rank used for display only.</i>';
 }
@@ -246,7 +255,7 @@ function fillPlayer(player) {
   form.val('country', country);
   form.val('club', player.club);
   form.val('rank', playerToFormRank(player));
-  form.val('rating', player.rating);
+  setFormRating(player.rating);
   form.val('final', false);
   form.val('ffg', player.ffg);
   form.val('egf', player.egf);
@@ -430,8 +439,8 @@ onLoad(() => {
   $('input.numeric').imask({
     mask: Number,
     scale: 0,
-    min: rankIntToRating(MIN_RANK), // -900: EGD's hard GoR floor (30k nominal)
-    max: 4000
+    min: rankIntToRating(MIN_RANK) - ratingOffset, // EGD's hard GoR floor (30k nominal)
+    max: 4000 - ratingOffset
   });
 
   let prevSort = store('registrationSort');
@@ -517,7 +526,7 @@ onLoad(() => {
     let player = {
       name: form.val('name'),
       firstname: form.val('firstname'),
-      rating: form.val('rating'),
+      rating: formRating(),
       rank: rank,
       pro: pro,
       country: form.val('country'),
@@ -568,7 +577,7 @@ onLoad(() => {
           form.val('id', player.id);
           form.val('name', player.name);
           form.val('firstname', player.firstname);
-          form.val('rating', player.rating);
+          setFormRating(player.rating);
           form.val('rank', playerToFormRank(player));
           form.val('country', player.country.toLowerCase());
           form.val('club', player.club);
@@ -880,7 +889,7 @@ onLoad(() => {
   });
   $('#rating').on('input', e => {
     if (chained) {
-      let rating = parseInt(e.target.value);
+      let rating = formRating();
       if (isNaN(rating)) return true;
       let current = $('#rank')[0].value;
       let inProDomain = isProFormValue(current);
@@ -1053,7 +1062,7 @@ onLoad(() => {
       if (levelChanged) {
         let name = `${p.name} ${p.firstname || ''}`.trim();
         (honorary ? honoraryChanges : changes)
-          .push(`${name} (${displayRank(oldRank, oldPro)}, ${oldRating}) => (${displayRank(newRank, newPro)}, ${newRating})`);
+          .push(`${name} (${displayRank(oldRank, oldPro)}, ${oldRating - ratingOffset}) => (${displayRank(newRank, newPro)}, ${newRating - ratingOffset})`);
       }
     }
 

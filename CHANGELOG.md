@@ -7,15 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 and this project *will* adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with its 1.0.0 release.
 -->
 
-## [0.31]
+## [0.31] - 2026-11-28
 
 ### Fixed
 
-- Refresh ratings, French tournaments: a player listed by the FFG gets the FFG ladder value, even with an EGD PIN; the EGD is only used for players the FFG does not list
+- Refresh ratings uses French ladder first
 
 ### Changed
 
 - The refresh report title gives the date of each rating list used
+- French tournaments show and take ratings on the FFG ladder scale (registration table, player form, Mac Mahon groups, Teams tab, refresh report)
+- Team tournaments: the individual standings have a Team column
+- Team tournaments publish their standings only
+- WordPress plugin 0.3.0: with `view="pairings"` or `view="standings"`, the shortcode shows that view only, and several embeds can share a page
 
 ## [0.30] - 2026-11-27
 

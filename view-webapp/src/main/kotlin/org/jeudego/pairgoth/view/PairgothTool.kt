@@ -2,6 +2,7 @@ package org.jeudego.pairgoth.view
 
 import com.republicate.kson.Json
 import org.jeudego.pairgoth.ratings.RatingsManager
+import org.jeudego.pairgoth.util.FFG_OFFSET
 import org.jeudego.pairgoth.util.displayRank
 import org.jeudego.pairgoth.util.ratingToRank
 import org.jeudego.pairgoth.web.WebappManager
@@ -157,6 +158,10 @@ class PairgothTool {
     // to test whether a player's honorary grade actually differs from their effective rank.
     fun effectiveRank(rating: Int): String = displayRank(ratingToRank(rating))
     fun ratingRank(rating: Int): Int = ratingToRank(rating)
+
+    // French tournaments show ratings on the FFG ladder scale, which organizers check on the FFG site
+    fun ratingOffset(country: String?): Int = if (country.equals("fr", ignoreCase = true)) FFG_OFFSET else 0
+    fun displayRating(rating: Int, country: String?): Int = rating - ratingOffset(country)
 
     fun getTeamables(players: Collection<Json.Object>, teams: Collection<Json.Object>): List<Json.Object> {
         val teamed = teams.flatMap { team ->

@@ -17,6 +17,7 @@ const val MIN_PRO: Int = 1
 const val MAX_PRO: Int = 9
 const val PRO_BASE_RATING: Int = 2700  // 1p
 const val PRO_STEP: Int = 30           // step between pro grades
+const val FFG_OFFSET: Int = 2050       // FFG ladder value = rating - FFG_OFFSET
 
 fun ratingToRank(rating: Int): Int =
     floor((rating - 2050) / 100.0).toInt().coerceIn(MIN_RANK, MAX_RANK)
