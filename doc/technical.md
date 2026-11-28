@@ -375,12 +375,14 @@ webhook.secret = a-shared-secret
 
 - `webhook.url` - Base URL of the website's pairgoth endpoints.
 - `webhook.secret` - Shared secret sent on every request in the `X-Pairgoth-Secret` header.
+- `webhook.allow` - Which tournaments may use the website, as a regular expression that must match the whole short name (default `.*`, all of them). On an instance shared by several organizers, it keeps the website to its own tournaments: `webhook.allow = CoupeLIM2026` for one tournament, `webhook.allow = CoupeLIM.*|20261205-.*` for several.
 
 Behaviour:
 
 - `webhook.url` unset or blank: no webhook integration runs and the related buttons (**Sync from website**, **Publish** pairings, results and standings) are not shown.
 - `webhook.url` set: pairgoth calls `GET /health` on it at startup. **A failed health check is only logged as a warning.** The website is normally already running, but a co-located peer (a sibling docker container, say) may not be up yet; pairgoth keeps serving, probes again from the next tournament page (at most once a minute), and pushes and pulls retry at runtime. A missing `webhook.secret` while `webhook.url` is set is a fatal misconfiguration.
 - The health answer may list the website's `capabilities`: only the matching buttons are shown (a publish-only website gets no **Sync from website**). A website that does not answer, or answers without the field, gets every button.
+- A tournament whose short name `webhook.allow` does not match shows none of these buttons, and its webhook calls are refused (`403`). Renaming a tournament changes the outcome. An invalid regular expression is a fatal misconfiguration.
 
 ### Display
 
@@ -787,7 +789,7 @@ Pairgoth's role:
 
 The settings are described under [Webhook](#webhook) in the configuration section, health check included.
 
-For a WordPress club site, the publishing half of this specification is already implemented in `wordpress-plugin/` (pairings, results and standings; the registration endpoints below are left out).
+For a WordPress club site, the publishing half of this specification is already implemented in `wordpress-plugin/` (pairings, results and standings; the registration endpoints below are left out). Team tournaments publish their standings only.
 
 All requests carry an `X-Pairgoth-Secret` header equal to the value of `webhook.secret`. The website **must** validate it on every `{code}`-scoped endpoint and return `401` on mismatch. `/health` is instance-scoped and **may** be served unauthenticated; it must expose nothing beyond `status`, `name`, `version` and `capabilities`.
 

@@ -151,6 +151,7 @@
         <th>Num</th>
         <th>Plc</th>
         <th>Name</th>
+        <th>Team</th>
         <th>Rank</th>
         <th class="col-country">Ctr</th>
         <th class="col-club">Club</th>
@@ -169,6 +170,7 @@
           <td>$part.num</td>
           <td>$part.place</td>
           <td>$esc.html($part.name)#if($part.firstname) $esc.html($part.firstname)#end</td>
+          <td>#if($part.team)$esc.html($part.team)#end</td>
           <td data-sort="$part.rating">#rank($part.rank $!part.pro)</td>
           <td class="col-country" title="$!countries.name($part.country)">#if($part.country)$part.country#end</td>
           <td class="col-club">#if($part.club)$esc.html($part.club)#end</td>

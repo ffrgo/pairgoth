@@ -67,6 +67,9 @@ class WebappManager : BaseWebappManager("View Webapp", "view") {
         // up yet, and Webhook probes again lazily — it must never take pairgoth's own startup down.
         if (Webhook.configured) {
             properties.getProperty("webhook.secret") ?: throw Error("webhook.url is set but webhook.secret is missing")
+            try { Webhook.allow } catch (e: java.util.regex.PatternSyntaxException) {
+                throw Error("webhook.allow is not a valid regular expression: ${e.description}")
+            }
             Webhook.probe()
         }
 

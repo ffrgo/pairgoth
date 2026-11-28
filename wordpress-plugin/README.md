@@ -64,6 +64,17 @@ Optional attributes: `view="pairings|standings"`, `round="3"`, `nav="no"`.
 Visitors switch view and round through `?pgv=` / `?pgr=` links, on the tournament page and around
 the shortcode alike.
 
+With `view`, the embed shows that view only: no view tabs, and "Nothing published yet" rather than
+the other view. Its round links use their own parameter (`?pgr_standings=`), so a page can hold one
+embed per view, for instance in the tabs of your own page:
+
+```
+[pairgoth code="20260712-club" view="pairings"]
+[pairgoth code="20260712-club" view="standings"]
+```
+
+Team tournaments publish their standings only.
+
 ## Styling
 
 Nothing to do. The pushed HTML carries its own stylesheet inside a CSS `@layer`, and **unlayered

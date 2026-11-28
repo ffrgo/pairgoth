@@ -42,6 +42,10 @@
     #set($prefill = $tour)
     #set($tour = false)
   #end
+  ## webhook.allow: website buttons only for the tournaments allowed to publish
+  #if($tour && $tour.shortName)
+    #set($webhook = $utils.webhook($tour.shortName))
+  #end
 #end
   <div id="header" class="horz flex">
     <div id="logo">

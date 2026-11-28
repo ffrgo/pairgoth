@@ -584,4 +584,20 @@ class TeamTest {
         assertTrue(TestAPI.put("/api/tour/$rengo", Json.Object("minPlayers" to 1)).asObject().getBoolean("success") == false,
             "a rengo team plays one game together: nobody can be missing")
     }
+
+    // The individual standings of a team tournament name each player's team, and break ties on the
+    // player's rating (the tie-break used to read the teams' map, so every player's rating was 0).
+    @Test
+    fun `individual standings carry the team and order tied players by rating`() {
+        MemoryStore.reset()
+        val tid = team3()
+        val alphas = listOf(addPlayer(tid, "Ccc", 1700), addPlayer(tid, "Aaa", 1900), addPlayer(tid, "Bbb", 1800))
+        addTeam(tid, "Alphas", alphas)
+        addTeam(tid, "Gammas", listOf(addPlayer(tid, "Fff", 1400), addPlayer(tid, "Ddd", 1600), addPlayer(tid, "Eee", 1500)))
+        TestAPI.post("/api/tour/$tid/pair/1", Json.Array("all"))
+        val rows = TestAPI.get("/api/tour/$tid/standings/1?individual_standings=true").asArray().map { it as Json.Object }
+        assertEquals("Alphas", rows.first { it.getString("name") == "Aaa" }.getString("team"))
+        assertEquals(listOf("Aaa", "Bbb", "Ccc", "Ddd", "Eee", "Fff"), rows.map { it.getString("name") },
+            "no result yet: everybody is tied, rating decides")
+    }
 }

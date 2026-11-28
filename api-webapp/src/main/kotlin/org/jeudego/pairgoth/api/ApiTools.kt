@@ -208,8 +208,9 @@ fun TeamTournament.getSortedTeamMembers(round: Int): List<Json.Object> {
     val criteria = neededCriteria.map { crit ->
         crit.name to when (crit) {
             Criterion.NBW -> historyHelper.wins
-            Criterion.RANK -> pairables.mapValues { it.value.rank }
-            Criterion.RATING -> pairables.mapValues { it.value.rating }
+            // players, not pairables: in a team tournament the pairables are the teams
+            Criterion.RANK -> players.mapValues { it.value.rank }
+            Criterion.RATING -> players.mapValues { it.value.rating }
             else -> null
         }
     }
@@ -219,6 +220,7 @@ fun TeamTournament.getSortedTeamMembers(round: Int): List<Json.Object> {
             player[crit.first] = crit.second?.get(player.getID()) ?: 0.0
         }
         player["results"] = Json.MutableArray(List(round) { "0=" })
+        getPlayerTeam(player.getID()!!)?.let { player["team"] = it.name }
     }
     val sortedPlayers = jsonPlayers.sortedWith { left, right ->
         for (crit in criteria) {

@@ -21,7 +21,7 @@ class WebhookServlet : HttpServlet() {
         val sub = subPath(request) ?: return notConfigured(response)
         when {
             // GET /players/{code} — pull registered players from the consumer.
-            playersRoute.matches(sub) -> forward("GET", sub, null, null, response)
+            playersRoute.matches(sub) -> if (allowed(sub.split('/')[2], response)) forward("GET", sub, null, null, response)
             else -> notFound(response, "GET", sub)
         }
     }
@@ -32,10 +32,20 @@ class WebhookServlet : HttpServlet() {
             sub.startsWith("/publish/") -> handlePublish(request, response, sub.removePrefix("/publish/"))
             // POST /presences/{code}/{round} : mirror a referee's presence change back to the consumer
             // (the website owns presences; this keeps it current so a later resync won't revert it).
-            presencesRoute.matches(sub) -> forward("POST", sub, "application/json; charset=UTF-8",
-                request.inputStream.readBytes(), response)
+            presencesRoute.matches(sub) -> if (allowed(sub.split('/')[2], response))
+                forward("POST", sub, "application/json; charset=UTF-8", request.inputStream.readBytes(), response)
             else -> notFound(response, "POST", sub)
         }
+    }
+
+    /** whether this tournament may use the webhook (`webhook.allow`); answers 403 when not */
+    private fun allowed(code: String, response: HttpServletResponse): Boolean {
+        if (Webhook.allows(code)) return true
+        response.status = HttpServletResponse.SC_FORBIDDEN
+        response.contentType = "application/json; charset=UTF-8"
+        val msg = "tournament $code is not allowed to use this website (webhook.allow)".replace("\"", "\\\"")
+        response.writer.write("""{"status":false,"message":"$msg"}""")
+        return false
     }
 
     private fun notFound(response: HttpServletResponse, method: String, sub: String) {
@@ -55,6 +65,7 @@ class WebhookServlet : HttpServlet() {
             return
         }
         val (view, code, round) = parts
+        if (!allowed(code, response)) return
         // Body source: pairings/results render server-side from $tour state; standings receives the
         // browser-scraped HTML in the request body (Fomantic-styled UI tables, can't easily re-render).
         val rendered: String = when (view) {

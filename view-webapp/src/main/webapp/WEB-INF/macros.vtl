@@ -45,23 +45,24 @@ $number.format('#0.00 €', $ttc)##
 
 #macro(rank $rank $pro)#if( "$!pro" != "" && $pro >= 1 && $pro <= 9 )${pro}p#elseif( $rank<0 )#set( $k = -$rank )${k}k#else#set( $d=$rank+1 )${d}d#end#end
 
+## macros.vtl is not passed through the Translator: visible text goes through $translate
 #macro(roundTable $games $mapping $showResult)
 #set($_dispRst = {'?':'?', 'w':'1-0', 'b':'0-1', '=':'½-½', 'X':'X', '#':'1-1', '0':'0-0'})
 #set($_dispRstInv = {'?':'?', 'w':'0-1', 'b':'1-0', '=':'½-½', 'X':'X', '#':'1-1', '0':'0-0'})
     <table class="ui striped table">
       <thead>
       <tr>
-        <th>Tbl</th>
+        <th>$translate.translate('Tbl')</th>
 #if($blackFirst)
-        <th>Black</th>
-        <th>White</th>
+        <th>$translate.translate('Black')</th>
+        <th>$translate.translate('White')</th>
 #else
-        <th>White</th>
-        <th>Black</th>
+        <th>$translate.translate('White')</th>
+        <th>$translate.translate('Black')</th>
 #end
-        <th>Hd</th>
+        <th>$translate.translate('Hd')</th>
 #if($showResult)
-        <th>Result</th>
+        <th>$translate.translate('Result')</th>
 #end
       </tr>
       </thead>
@@ -92,8 +93,8 @@ $number.format('#0.00 €', $ttc)##
     <table class="ui striped table">
       <thead>
       <tr>
-        <th>Team</th>
-        <th>Members</th>
+        <th>$translate.translate('Team')</th>
+        <th>$translate.translate('Members')</th>
       </tr>
       </thead>
       <tbody>

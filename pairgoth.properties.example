@@ -75,6 +75,7 @@
 # Webhook (push pairings/results/standings, pull players). Blank = disabled.
 # webhook.url = https://my-tournament-site.example/api/pairgoth
 # webhook.secret = a-shared-secret
+# webhook.allow = .*                           # tournaments allowed to use it: regex on the whole short name
 
 # Display
 # display.pairing.blackFirst = false           # show pairings as Black vs White

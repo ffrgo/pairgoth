@@ -9,17 +9,23 @@ and this project *will* adheres to [Semantic Versioning](https://semver.org/spec
 
 ## [0.31] - 2026-11-28
 
-### Fixed
+### Added
 
-- Refresh ratings uses French ladder first
+- New config parameter `webhook.allow` to only allow publication of matching tournaments short names
 
 ### Changed
 
 - The refresh report title gives the date of each rating list used
-- French tournaments show and take ratings on the FFG ladder scale (registration table, player form, Mac Mahon groups, Teams tab, refresh report)
+- French tournaments show and take ratings on the FFG ladder scale everywhere
 - Team tournaments: the individual standings have a Team column
 - Team tournaments publish their standings only
-- WordPress plugin 0.3.0: with `view="pairings"` or `view="standings"`, the shortcode shows that view only, and several embeds can share a page
+- WordPress plugin 0.3.0: with `view="pairings"` or `view="standings"` to publish only standings or pairings
+
+### Fixed
+
+- Refresh ratings uses French ladder first
+- Team tournaments: in the individual standings, tied players are ordered by rating
+- Printed and published pairing tables have translated headers
 
 ## [0.30] - 2026-11-27
 

@@ -44,6 +44,7 @@ On the **Registration** tab, click **Add player** (or press `+`). Type a few let
 
 Three details worth knowing:
 
+- **In a French tournament, ratings are on the FFG ladder scale**, as on the FFG site, in the table and in the form alike (pairgoth stores them 2050 higher, on the EGD scale).
 - **Rank and rating are chained** (the link icon): changing one updates the other. Click the icon to unchain them when a player's displayed rank must differ from their rating (an honorary rank).
 - A player is **preliminary** (shown in italic) until marked **final**, and only final players are paired. Click the status cell (? / ✓) on the player's row to toggle it.
 - The round circles on each row set participation per round: green = plays, red = absent. Click a circle to toggle it.

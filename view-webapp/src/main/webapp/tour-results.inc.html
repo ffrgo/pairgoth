@@ -75,7 +75,8 @@
     </table>
   </div>
   <div class="form-actions">
-#if($webhook.pairings)
+## team tournaments publish their standings only: a flat list of boards reads badly on a website
+#if($webhook.pairings && !$tour.type.startsWith('TEAM'))
     <button id="publish-results" class="ui yellow right labeled icon floating button">
       <i class="fa fa-cloud-upload"></i>
       Publish to website

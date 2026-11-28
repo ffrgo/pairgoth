@@ -29,6 +29,16 @@ object Webhook {
         return ALL.associateWith { it in set }
     }
 
+    /** the same, for one tournament: all false when its short name is not allowed */
+    fun capabilities(code: String?): Map<String, Boolean> =
+        if (allows(code)) capabilities() else ALL.associateWith { false }
+
+    // `webhook.allow`: which tournaments may use the webhook, as a regex on the whole short name.
+    // A stopgap for shared instances, until tournaments carry their own website.
+    val allow: Regex by lazy { allowRegex(WebappManager.properties.getProperty("webhook.allow")) }
+    fun allowRegex(spec: String?) = Regex(spec?.trim()?.takeIf { it.isNotEmpty() } ?: ".*")
+    fun allows(code: String?) = code != null && allow.matches(code)
+
     /** one `/health` round trip, logged; the capabilities when healthy, else null */
     fun probe(): Set<String>? {
         val base = url ?: return null

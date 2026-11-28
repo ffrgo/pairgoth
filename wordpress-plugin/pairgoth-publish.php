@@ -3,7 +3,7 @@
  * Plugin Name:       Pairgoth Publish
  * Plugin URI:        https://pairgoth.jeudego.org/
  * Description:       Receives pairings, results and standings pushed by pairgoth and publishes them on the club site.
- * Version:           0.1.0
+ * Version:           0.3.0
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Pairgoth
@@ -29,7 +29,7 @@ const PGP_NS         = 'pairgoth/v1';
 const PGP_CPT        = 'pairgoth_tournament';
 const PGP_SECRET_OPT = 'pairgoth_publish_secret';
 const PGP_CODE_META  = '_pairgoth_code';
-const PGP_VERSION    = '0.2.0';
+const PGP_VERSION    = '0.3.0';
 
 /** Views pairgoth can push. 'pairings' also carries results (same endpoint, richer table). */
 function pgp_views() {
@@ -196,8 +196,13 @@ add_filter('rest_post_dispatch', function ($result, $server, $request) {
  * One published view, preceded by its navigation. $html is echoed verbatim — see the trust
  * model at the top of this file.
  */
-function pgp_render($post_id, $view = null, $round = null, $nav = true) {
+function pgp_render($post_id, $view = null, $round = null, $nav = true, $pinned = false) {
     $available = pgp_available($post_id);
+    // A pinned view (shortcode view="…") shows that view only, never another one in its place,
+    // and keeps its round and anchor to itself: several embeds can share a page.
+    if ($pinned) {
+        $available = isset($available[$view]) ? [$view => $available[$view]] : [];
+    }
     if (!$available) {
         return '<p class="pairgoth-empty">' . esc_html__('Nothing published yet.', 'pairgoth-publish') . '</p>';
     }
@@ -208,7 +213,8 @@ function pgp_render($post_id, $view = null, $round = null, $nav = true) {
     if ($html === null) {
         return '<p class="pairgoth-empty">' . esc_html__('Nothing published yet.', 'pairgoth-publish') . '</p>';
     }
-    $out = $nav ? pgp_nav($available, $view, $round) : '';
+    $anchor = $pinned ? 'pairgoth-' . $view : 'pairgoth';
+    $out = $nav ? pgp_nav($available, $view, $round, $pinned ? pgp_round_param($view) : null, $anchor) : '';
     $stamp = (int) get_post_meta($post_id, pgp_stamp_key($view, $round), true);
     if ($stamp) {
         $out .= '<p class="pairgoth-stamp">' . esc_html(sprintf(
@@ -218,32 +224,34 @@ function pgp_render($post_id, $view = null, $round = null, $nav = true) {
     }
     // The id is the nav links' scroll target, so a round change lands on the tables
     // even when the block sits at the bottom of a long page.
-    return '<div class="pairgoth-publish" id="pairgoth">' . $out . $html . '</div>';
+    return '<div class="pairgoth-publish" id="' . esc_attr($anchor) . '">' . $out . $html . '</div>';
 }
 
 /**
  * View tabs + round links, as plain links carrying pgv/pgr on the current URL.
+ * A pinned view's round links carry its own parameter instead ($round_param), and leave the
+ * other embeds' parameters on the URL.
  * A list with a single entry would be a link to the page itself: not rendered.
  */
-function pgp_nav($available, $view, $round) {
+function pgp_nav($available, $view, $round, $round_param = null, $anchor = 'pairgoth') {
     $labels = pgp_views();
-    $here = remove_query_arg(['pgv', 'pgr']);
+    $here = remove_query_arg($round_param ? [$round_param] : ['pgv', 'pgr']);
     $out = '';
     if (count($available) > 1) {
         $out .= '<ul class="pairgoth-views">';
         foreach ($available as $v => $rounds) {
             $target = add_query_arg(['pgv' => $v, 'pgr' => $v === $view ? $round : end($rounds)], $here);
             $out .= sprintf('<li class="%s"><a href="%s">%s</a></li>',
-                $v === $view ? 'current' : '', esc_url($target . '#pairgoth'), esc_html($labels[$v]));
+                $v === $view ? 'current' : '', esc_url($target . '#' . $anchor), esc_html($labels[$v]));
         }
         $out .= '</ul>';
     }
     if (count($available[$view]) > 1) {
         $out .= '<ul class="pairgoth-rounds">';
         foreach ($available[$view] as $r) {
-            $target = add_query_arg(['pgv' => $view, 'pgr' => $r], $here);
+            $target = add_query_arg($round_param ? [$round_param => $r] : ['pgv' => $view, 'pgr' => $r], $here);
             $out .= sprintf('<li class="%s"><a href="%s">%s</a></li>',
-                $r === $round ? 'current' : '', esc_url($target . '#pairgoth'),
+                $r === $round ? 'current' : '', esc_url($target . '#' . $anchor),
                 esc_html(sprintf(/* translators: %d: round number */ __('R%d', 'pairgoth-publish'), $r)));
         }
         $out .= '</ul>';
@@ -251,21 +259,28 @@ function pgp_nav($available, $view, $round) {
     return $out === '' ? '' : '<nav class="pairgoth-nav">' . $out . '</nav>';
 }
 
-/** [pairgoth code="20260712-club" view="standings" round="3" nav="yes"] */
+/**
+ * [pairgoth code="20260712-club" view="standings" round="3" nav="yes"]
+ * With view="pairings" or view="standings", the embed shows that view only (see pgp_render).
+ */
 add_shortcode('pairgoth', function ($atts) {
     $atts = shortcode_atts(['code' => '', 'view' => '', 'round' => '', 'nav' => 'yes'], $atts, 'pairgoth');
     $post = $atts['code'] ? pgp_find_tournament($atts['code']) : null;
     if (!$post) {
         return '<p class="pairgoth-empty">' . esc_html__('Unknown tournament.', 'pairgoth-publish') . '</p>';
     }
+    $view = sanitize_key($atts['view']);
+    $pinned = $view !== '';
     return pgp_render($post->ID,
-        $atts['view'] ?: pgp_query_view(),
-        $atts['round'] !== '' ? (int) $atts['round'] : pgp_query_round(),
-        $atts['nav'] !== 'no');
+        $pinned ? $view : pgp_query_view(),
+        $atts['round'] !== '' ? (int) $atts['round'] : pgp_query_round($pinned ? pgp_round_param($view) : 'pgr'),
+        $atts['nav'] !== 'no',
+        $pinned);
 });
 
+function pgp_round_param($view) { return 'pgr_' . $view; }
 function pgp_query_view()  { return isset($_GET['pgv']) ? sanitize_key(wp_unslash($_GET['pgv'])) : null; }
-function pgp_query_round() { return isset($_GET['pgr']) ? (int) $_GET['pgr'] : null; }
+function pgp_query_round($param = 'pgr') { return isset($_GET[$param]) ? (int) $_GET[$param] : null; }
 
 /**
  * The tournament page shows its published content with no shortcode needed. Priority 20 keeps the

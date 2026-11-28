@@ -158,7 +158,7 @@ Individual tournament participant.
 | firstname | string | First name |
 | country | string | Country code |
 | club | string | Club affiliation |
-| rating | int | EGF-style rating |
+| rating | int | EGF-style rating; French tournaments display it 2050 lower, on the FFG ladder scale |
 | rank | int | Rank (-30 = 30k to 8 = 9d) |
 | final | bool | Registration confirmed (*final*); false = *preliminary* |
 | mmsCorrection | int | McMahon score correction |

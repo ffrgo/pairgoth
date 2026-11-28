@@ -23,6 +23,7 @@ $TRANSIENTS = [];
 function add_action($hook, $cb = null, ...$rest) { $GLOBALS['HOOKS'][$hook][] = $cb; }
 function add_filter($hook, $cb = null, ...$rest) { $GLOBALS['HOOKS'][$hook][] = $cb; }
 function add_shortcode($name, $cb) { $GLOBALS['HOOKS']['shortcode_' . $name][] = $cb; }
+function shortcode_atts($pairs, $atts) { return array_merge($pairs, array_intersect_key((array) $atts, $pairs)); }
 function register_post_type(...$a) {}
 function register_rest_route(...$a) {}
 function register_setting(...$a) {}
@@ -171,6 +172,25 @@ check('unknown round falls back to the latest', strpos(pgp_render($post->ID, 'pa
 check('unknown view falls back to an available one', strpos(pgp_render($post->ID, 'nope', null), '<p>corrected</p>') !== false);
 check('a page with nothing published says so', strpos(pgp_render(999, null, null), 'Nothing published') !== false);
 check('nav can be suppressed', strpos(pgp_render($post->ID, null, null, false), 'pairgoth-nav') === false);
+
+// a pinned view (shortcode view="…") shows that view only and keeps its round to itself
+$pinned = pgp_render($post->ID, 'standings', null, true, true);
+check('pinned view shows its own view', strpos($pinned, '<p>standings r2</p>') !== false);
+check('pinned view has no view tabs', strpos($pinned, 'pairgoth-views') === false);
+check('pinned view has its own anchor', strpos($pinned, 'id="pairgoth-standings"') !== false);
+$pinnedRounds = pgp_render($post->ID, 'pairings', null, true, true);
+check('pinned round links carry their own parameter',
+    strpos($pinnedRounds, 'pgr_pairings=1') !== false && strpos($pinnedRounds, 'pgv=') === false);
+check('pinned round links target their own anchor', strpos($pinnedRounds, '#pairgoth-pairings') !== false);
+check('a pinned view with nothing published says so, rather than showing another view',
+    strpos(pgp_render($post->ID, 'results', null, true, true), 'Nothing published') !== false);
+$_GET['pgr_pairings'] = '1';
+check('the shortcode reads its own round parameter',
+    strpos(call_user_func($GLOBALS['HOOKS']['shortcode_pairgoth'][0], ['code' => '20260712-club', 'view' => 'pairings']), '<p>pairings r1</p>') !== false);
+$_GET['pgr'] = '3';
+check('and ignores the unpinned one', strpos(call_user_func($GLOBALS['HOOKS']['shortcode_pairgoth'][0],
+    ['code' => '20260712-club', 'view' => 'pairings']), '<p>pairings r1</p>') !== false);
+unset($_GET['pgr_pairings'], $_GET['pgr']);
 
 // --- the code box: recovery path after a short-name rename in pairgoth
 $_POST = ['pgp_code' => '20260712-club-v2', 'pgp_code_nonce' => 'nonce_pgp_code_' . $post->ID];

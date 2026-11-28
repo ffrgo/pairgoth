@@ -6,6 +6,7 @@ import org.jeudego.pairgoth.util.FFG_OFFSET
 import org.jeudego.pairgoth.util.displayRank
 import org.jeudego.pairgoth.util.ratingToRank
 import org.jeudego.pairgoth.web.WebappManager
+import org.jeudego.pairgoth.web.Webhook
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Paths
@@ -183,6 +184,8 @@ class PairgothTool {
     fun showRatings(ratings: String, country: String): Boolean =
         WebappManager.properties.getProperty("ratings.${ratings}.show")?.toBoolean() ?: ratingDefault(ratings, country)
     // Display label for a rating source (for instance: ratings.ext.label = "EGC")
+    // website integrations offered for one tournament (webhook capabilities, gated by webhook.allow)
+    fun webhook(shortName: String?): Map<String, Boolean> = Webhook.capabilities(shortName)
     fun ratingLabel(ratings: String): String =
         WebappManager.properties.getProperty("ratings.${ratings}.label") ?: ratings.uppercase(Locale.ROOT)
 }
