@@ -1,6 +1,6 @@
 #macro(twoDigits $value)$strings.leftPad($value, 2, '0')#end
 #macro(toHMS $value)#if($value)#set($hh = $value / 3600)#set($mm = ($value % 3600) / 60)#set($ss = $value % 60)#twoDigits($hh):#twoDigits($mm):#twoDigits($ss)#end#end
-#macro(levels $sel)
+#macro(levels $sel = '')
   #set($dSuffix = $translate.translate('d'))
   #set($kSuffix = $translate.translate('k'))
   #set($pSuffix = $translate.translate('p'))
