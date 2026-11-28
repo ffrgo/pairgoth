@@ -89,7 +89,7 @@
 #foreach($game in $games)
   #set($white = $pmap[$game.w])
   #set($black = $pmap[$game.b])
-            <div class="listitem game" data-id="$game.id">
+            <div class="listitem game" data-id="$game.id"#if($game.url) data-url="$esc.html($game.url)"#end>
               <div class="table" data-value="$game.t">${game.t}.</div>
 #if($blackFirst)
               <div class="black" data-id="$game.b">#if($black)$black.name#if($black.firstname) $black.firstname#end#{else}BIP#end</div>
@@ -175,6 +175,12 @@
               <option value="$h">$h</option>
 #end
             </select>
+          </div>
+        </div>
+        <div class="inline fields">
+          <div class="live-url field">
+            <label>#if($tour.type.startsWith('TEAM'))Live first goban#{else}Live game#end</label>
+            <input name="url" type="url" placeholder="URL: https://…"/>
           </div>
         </div>
 #if($tour.type.startsWith('TEAM'))

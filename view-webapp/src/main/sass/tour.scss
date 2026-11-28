@@ -563,6 +563,20 @@
     }
   }
 
+  /* game edition dialog: the url row spans the dialog, whose width the fields row sets (not the note) */
+  #pairing-form {
+    .live-url.field {
+      flex: 1;
+      input {
+        width: 100%;
+      }
+    }
+    .team-colour-note {
+      width: 0;
+      min-width: 100%;
+    }
+  }
+
   /* results section */
 
   #results-filter {
@@ -662,6 +676,15 @@
 
   td.game-result {
     position: relative;
+    a.live {
+      color: inherit;
+      font-weight: bold;
+      text-decoration: underline;
+      @media print {
+        font-weight: inherit;
+        text-decoration: none;
+      }
+    }
     .title-popup {
       position: absolute;
       top: 90%;

@@ -37,3 +37,8 @@
 .pairgoth-published .standings-section + .standings-section {
   margin-top: 1.5em;
 }
+.pairgoth-published a.live {
+  color: inherit;
+  font-weight: bold;
+  text-decoration: underline;
+}

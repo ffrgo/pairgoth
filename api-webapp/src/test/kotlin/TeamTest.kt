@@ -600,4 +600,28 @@ class TeamTest {
         assertEquals(listOf("Aaa", "Bbb", "Ccc", "Ddd", "Eee", "Fff"), rows.map { it.getString("name") },
             "no result yet: everybody is tied, rating decides")
     }
+
+    // A match's live url links its result in the team standings, and the first board's in the
+    // individual standings; an edit after the results is allowed, a non-http(s) url refused.
+    @Test
+    fun `a team match url links the team and first board results`() {
+        val (tid, tg) = sweptTeamMatch()
+        val url = "https://online-go.com/demo/1827911"
+        fun edit(url: String) = TestAPI.put("/api/tour/$tid/pair/1", Json.Object(
+            "id" to tg.getInt("id"), "t" to tg.getInt("t"), "w" to tg.getInt("w"), "b" to tg.getInt("b"),
+            "h" to tg.getInt("h"), "url" to url)).asObject()
+        assertEquals(false, edit("javascript:alert(1)").getBoolean("success"), "only http(s) links")
+        assertEquals(true, edit(url).getBoolean("success"))
+
+        val teams = TestAPI.get("/api/tour/$tid/standings/1").asArray().map { it as Json.Object }
+        teams.forEach { assertEquals(url, it.getArray("urls")?.get(0), "both teams link the match") }
+        val firstBoard = boards(tid).first()
+        val linked = TestAPI.get("/api/tour/$tid/standings/1?individual_standings=true").asArray()
+            .map { it as Json.Object }.filter { it.getArray("urls")?.get(0) == url }.map { it.getInt("id") }.toSet()
+        assertEquals(setOf(firstBoard.getInt("w"), firstBoard.getInt("b")), linked, "only the first board links")
+
+        assertEquals(true, edit("").getBoolean("success"))
+        assertTrue(TestAPI.get("/api/tour/$tid/standings/1").asArray().none { (it as Json.Object).containsKey("urls") },
+            "an empty url clears it")
+    }
 }

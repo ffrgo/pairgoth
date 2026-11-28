@@ -158,7 +158,19 @@ fun Tournament<*>.populateStandings(sortedEntries: List<Json.Object>, round: Int
     // fill result
     for (r in 1..round) {
         val roundGames = if (individualStandings) individualGames(r) else games(r)
+        // a team match's url is its first board's
+        val boardUrls =
+            if (individualStandings && this is TeamTournament) games(r).values.mapNotNull { match ->
+                match.url?.let { url -> individualGames[match.id]?.firstOrNull()?.let { it.id to url } }
+            }.toMap()
+            else emptyMap()
         roundGames.values.forEach { game ->
+            (game.url ?: boardUrls[game.id])?.let { url ->
+                listOfNotNull(sortedMap[game.white], sortedMap[game.black]).forEach { entry ->
+                    val urls = (entry as Json.MutableObject).getOrPut("urls") { Json.MutableArray(List(round) { null }) }
+                    (urls as Json.MutableArray)[r - 1] = url
+                }
+            }
             val white = if (game.white != 0) sortedMap[game.white] else null
             val black = if (game.black != 0) sortedMap[game.black] else null
             val whiteNum = white?.getInt("num") ?: 0

@@ -12,7 +12,8 @@ data class Game(
     var handicap: Int = 0,
     var result: Result = UNKNOWN,
     var drawnUpDown: Int = 0, // counted for white (black gets the opposite)
-    var forcedTable: Boolean = false
+    var forcedTable: Boolean = false,
+    var url: String? = null // live broadcast; for a team match, the first board's
 ) {
 
     companion object {}
@@ -48,6 +49,7 @@ fun Game.toJson() = Json.MutableObject(
 ).also { game ->
     if (drawnUpDown != 0) game["dd"] = drawnUpDown
     if (forcedTable) game["ft"] = true
+    url?.let { game["url"] = it }
 }
 
 fun Game.Companion.fromJson(json: Json.Object) = Game(
@@ -58,5 +60,6 @@ fun Game.Companion.fromJson(json: Json.Object) = Game(
     handicap = json.getInt("h") ?: 0,
     result = json.getChar("r")?.let { Game.Result.fromSymbol(it) } ?: UNKNOWN,
     drawnUpDown = json.getInt("dd") ?: 0,
-    forcedTable = json.getBoolean("ft") ?: false
+    forcedTable = json.getBoolean("ft") ?: false,
+    url = json.getString("url")
 )

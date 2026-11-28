@@ -96,6 +96,7 @@ function editGame(game) {
   form.val('b', b.data('id'));
   $('#edit-pairing-black').text(b.text());
   form.val('h', h.data('value'));
+  form.val('url', game.data('url') || '');
 
   $('#update-pairing').addClass('disabled');
 
@@ -325,7 +326,8 @@ onLoad(()=>{
       t: form.val('t'),
       w: form.val('w'),
       b: form.val('b'),
-      h: form.val('h')
+      h: form.val('h'),
+      url: form.val('url')
     }
     let prevTable = form.val('prev-table');
     if (prevTable !== game.t && $(`.t[data-table="${game.t}"]`).length > 0) {

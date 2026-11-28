@@ -13,6 +13,7 @@ and this project *will* adheres to [Semantic Versioning](https://semver.org/spec
 
 - New config parameter `webhook.allow` to only allow publication of matching tournaments short names
 - Information tab: add a select for the ratings reference ladder (FFG / EGF)
+- Pairing tab: games live broadcast URL, shown in standings
 
 ### Changed
 

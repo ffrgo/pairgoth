@@ -80,7 +80,7 @@ When several optimal pairings exist (same total pairing cost), a navigation line
 ### Manual adjustments
 
 - **Unpair**: select games and click **Unpair**. With nothing selected, the whole round is unpaired (pairgoth asks for confirmation). Then pair again.
-- **Edit a game**: double-click it to change the table, swap colours or adjust the handicap.
+- **Edit a game**: double-click it to change the table, swap colours, adjust the handicap or give the URL of its live broadcast (OGS, Twitch…), which makes its result a link in the standings, on screen and on the published page. In a team tournament, the URL is the first board's.
 - **Drop / restore a player for this round**: double-click them in the pairable (or unpairable) list and toggle **Pairable for round N?**. In a team tournament this drops or restores the whole team.
 - **Renumber** compacts table numbers after edits.
 

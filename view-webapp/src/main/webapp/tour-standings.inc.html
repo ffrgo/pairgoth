@@ -114,7 +114,7 @@
     #elseif($rst.contains('-'))
       #set($rst = "<i>$rst</i>")
     #end
-          <td class="nobreak game-result" #if($opponent)title="$esc.html($opponent.name)#if($opponent.firstname) $esc.html($opponent.firstname)#end #rank($opponent.rank $!opponent.pro)#if($opponent.country) $opponent.country#end"#end>$rst</td>
+          <td class="nobreak game-result" #if($opponent)title="$esc.html($opponent.name)#if($opponent.firstname) $esc.html($opponent.firstname)#end #rank($opponent.rank $!opponent.pro)#if($opponent.country) $opponent.country#end"#end>#if($part.urls && $part.urls[$r])<a class="live" href="$esc.html($part.urls[$r])" target="_blank" rel="noopener">$rst</a>#{else}$rst#end</td>
   #end
   #foreach($crit in $criteres)
     #set($value = "$number.format('0.#', $part[$crit])")
@@ -189,7 +189,7 @@
     #elseif($rst.contains('-'))
       #set($rst = "<i>$rst</i>")
     #end
-          <td class="nobreak game-result" #if($opponent)title="$esc.html($opponent.name)#if($opponent.firstname) $esc.html($opponent.firstname)#end #rank($opponent.rank $!opponent.pro)#if($opponent.country) $opponent.country#end"#end>$rst</td>
+          <td class="nobreak game-result" #if($opponent)title="$esc.html($opponent.name)#if($opponent.firstname) $esc.html($opponent.firstname)#end #rank($opponent.rank $!opponent.pro)#if($opponent.country) $opponent.country#end"#end>#if($part.urls && $part.urls[$r])<a class="live" href="$esc.html($part.urls[$r])" target="_blank" rel="noopener">$rst</a>#{else}$rst#end</td>
   #end
   #foreach($crit in $indvcriteres)
     #set($value = "$number.format('0.#', $part[$crit])")

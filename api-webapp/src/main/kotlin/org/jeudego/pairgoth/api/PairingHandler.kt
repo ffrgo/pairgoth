@@ -23,6 +23,9 @@ import javax.servlet.http.HttpServletResponse
 
 object PairingHandler: PairgothApiHandler {
 
+    // the standings link to it: no other scheme (javascript: & co)
+    private val liveUrl = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
+
     override fun get(request: HttpServletRequest, response: HttpServletResponse): Json? {
         val tournament = getTournament(request)
         val round = getSubSelector(request)?.toIntOrNull() ?: badRequest("invalid round number")
@@ -127,6 +130,11 @@ object PairingHandler: PairgothApiHandler {
                 else
                     game.black != payload.getInt("b") || game.white != payload.getInt("w") || game.handicap != payload.getInt("h")
             if (hasResult && changesPairing) badRequest("Game already has a result")
+            val url =
+                if (payload.containsKey("url")) payload.getString("url")?.trim()?.ifEmpty { null }?.also {
+                    if (!liveUrl.matches(it)) badRequest("invalid url: $it")
+                }
+                else game.url
             val previousWhite = game.white
             val previousBlack = game.black
             game.black = payload.getID("b") ?: badRequest("missing black player id")
@@ -149,6 +157,7 @@ object PairingHandler: PairgothApiHandler {
                 game.table = payload.getString("t")?.toIntOrNull() ?:  badRequest("invalid table number")
                 game.forcedTable = true
             }
+            game.url = url
             if (tournament is TeamTournament) {
                 tournament.applyTeamGameEdition(round, game.id, previousWhite, previousBlack)
             }
