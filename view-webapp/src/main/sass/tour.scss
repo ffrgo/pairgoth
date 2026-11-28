@@ -62,12 +62,15 @@
     display: flex;
     gap: 0.5em;
     > div {
-      flex: 1 1 50%;
       min-width: 0;
     }
     select {
       width: 100%;
     }
+  }
+  // two equal selects while editing; read-only, the values sit side by side on the left
+  form.edit .country-ratings > div {
+    flex: 1 1 50%;
   }
   div.field:not(.hidden) {
     display: flex;
