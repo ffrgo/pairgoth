@@ -751,6 +751,8 @@ For team tournaments (PAIRGO, RENGO2, RENGO3, TEAM2-5).
 
     One key per placement criterion, named as in the [reference](reference#placement-criteria) (`NBW`, `MMS`, `SOSM`…).
 
+    In team tournaments with individual scoring, `boardWins` gives the team's board wins in each round (`null` when no board has a result).
+
 ### Pairing explanation
 
 + `GET /api/tour/{tid}/explain/{round}` Get the pairing cost components for round {round}

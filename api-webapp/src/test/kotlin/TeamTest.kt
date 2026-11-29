@@ -287,6 +287,27 @@ class TeamTest {
         assertEquals(1, winner.getInt("place"), "and is placed first")
     }
 
+    // The team standings show the score of each match, "5+(4)"; the exported result string is unchanged.
+    @Test
+    fun `team standings carry the board wins of each match`() {
+        val (tid, tg) = sweptTeamMatch()
+        fun scores() = TestAPI.get("/api/tour/$tid/standings/2").asArray().map { it as Json.Object }
+            .associate { it.getInt("id") to it.getArray("boardWins")?.toList() }
+        val (white, black) = tg.getInt("w") to tg.getInt("b")
+        assertEquals(mapOf(white to listOf(2.0, null), black to listOf(0.0, null)), scores())
+        val (first, second) = boards(tid)
+        TestAPI.put("/api/tour/$tid/res/1", Json.Object("id" to first.getInt("id"), "result" to "="))
+        assertEquals(mapOf(white to listOf(1.5, null), black to listOf(0.5, null)), scores(), "a jigo is half a win")
+        listOf(first, second).forEach {
+            TestAPI.put("/api/tour/$tid/res/1", Json.Object("id" to it.getInt("id"), "result" to "?"))
+        }
+        assertEquals(mapOf(white to null, black to null), scores(), "no result, no score")
+        val rows = TestAPI.get("/api/tour/$tid/standings/1").asArray().map { it as Json.Object }
+        assertTrue(rows.all { (it.getArray("results")!![0] as String).matches(Regex("\\d\\?/[wb]\\d*")) })
+        assertTrue(TestAPI.get("/api/tour/$tid/standings/1?individual_standings=true").asArray()
+            .none { (it as Json.Object).containsKey("boardWins") }, "players have no match score")
+    }
+
     // BDW3, BDW2, BDW1: board wins on the first boards only, boards being ordered by rating.
     @Test
     fun `upper board wins count the first boards only`() {

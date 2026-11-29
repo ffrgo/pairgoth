@@ -128,7 +128,11 @@ fun Tournament<*>.getSortedPairables(round: Int, includePreliminary: Boolean = f
  */
 fun TeamTournament.boardWins(round: Int, upper: Int = Int.MAX_VALUE): Map<ID, Double> {
     if (!type.individual) return StandingsHandler.nullMap
-    val boards = historyBefore(round + 1).map { teamGames ->
+    return boardWins(historyBefore(round + 1), upper)
+}
+
+private fun TeamTournament.boardWins(rounds: List<Collection<Game>>, upper: Int = Int.MAX_VALUE): Map<ID, Double> {
+    val boards = rounds.map { teamGames ->
         teamGames.flatMap { individualGames[it.id]?.take(upper) ?: listOf() }
     }
     val playerWins = HistoryHelper(boards).wins
@@ -164,11 +168,22 @@ fun Tournament<*>.populateStandings(sortedEntries: List<Json.Object>, round: Int
                 match.url?.let { url -> individualGames[match.id]?.firstOrNull()?.let { it.id to url } }
             }.toMap()
             else emptyMap()
+        val boardWins =
+            if (!individualStandings && this is TeamTournament && type.individual) boardWins(listOf(roundGames.values))
+            else emptyMap()
         roundGames.values.forEach { game ->
             (game.url ?: boardUrls[game.id])?.let { url ->
                 listOfNotNull(sortedMap[game.white], sortedMap[game.black]).forEach { entry ->
                     val urls = (entry as Json.MutableObject).getOrPut("urls") { Json.MutableArray(List(round) { null }) }
                     (urls as Json.MutableArray)[r - 1] = url
+                }
+            }
+            // a match with no board result yet shows no score
+            if (!individualStandings && this is TeamTournament && individualGames[game.id]?.any { it.result != Game.Result.UNKNOWN } == true) {
+                listOf(game.white, game.black).forEach { id ->
+                    val entry = sortedMap[id] as Json.MutableObject? ?: return@forEach
+                    val wins = entry.getOrPut("boardWins") { Json.MutableArray(List(round) { null }) }
+                    (wins as Json.MutableArray)[r - 1] = boardWins[id] ?: 0.0
                 }
             }
             val white = if (game.white != 0) sortedMap[game.white] else null

@@ -109,6 +109,15 @@
     #else
       #set($opponent = false)
     #end
+## team matches show their score rather than the first board's colour
+    #if($tour.type.startsWith('TEAM'))
+      #set($rst = $rst.replaceAll('/.*', ''))
+## a score can be 0, which #if takes as false
+      #if("$!part.boardWins" != '' && "$!part.boardWins[$r]" != '')
+        #set($score = $number.format('0.#', $part.boardWins[$r]))
+        #set($rst = "${rst}(${score.replace('.5', '½')})")
+      #end
+    #end
     #if($rst.contains('+'))
       #set($rst = "<b>$rst</b>")
     #elseif($rst.contains('-'))

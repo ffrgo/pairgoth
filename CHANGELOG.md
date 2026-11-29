@@ -20,6 +20,7 @@ and this project *will* adheres to [Semantic Versioning](https://semver.org/spec
 - The refresh report title gives the date of each rating list used
 - French tournaments show and take ratings on the FFG ladder scale everywhere
 - Team tournaments: the individual standings have a Team column
+- Team tournaments: the team standings show the score of each match, `5+(4)`, instead of the first board's colour
 - Team tournaments: printing the Teams tab lists teams by level, each with its players in board order, rank and rating
 - Team tournaments publish their standings only
 - WordPress plugin: with `view="pairings"` or `view="standings"` to publish only standings or pairings
